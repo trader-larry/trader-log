@@ -1144,3 +1144,49 @@ body[data-theme="dark"] .side-link.active { background-color: #0d6efd; color: #f
 body[data-theme="dark"] .app-sidebar .account-label { color: var(--text-muted) !important; }
 body[data-theme="dark"] .app-sidebar .btn-close { filter: invert(1); }
 body[data-theme="dark"] #sideReports { border-color: #444 !important; }
+
+/* --- Dark mode: plain (non-bordered) tables and pop-up windows ---
+   Bootstrap 5.3 paints table cells from its own --bs-table-* variables,
+   so the table rules above did not reach the cells of plain tables
+   (Accounts, Manage Strategies, account history): they stayed white. */
+body[data-theme="dark"] .table {
+    --bs-table-bg: var(--card-bg);
+    --bs-table-color: var(--text-color);
+    --bs-table-border-color: var(--border-color);
+    --bs-table-striped-bg: #11141a;
+    --bs-table-striped-color: var(--text-color);
+    --bs-table-hover-bg: #252a30;
+    --bs-table-hover-color: #ffffff;
+}
+body[data-theme="dark"] #accountTable .badge.bg-info {
+    background-color: #0f3d4a !important;  /* muted teal instead of bright cyan */
+    color: #6edff6 !important;
+    border: 1px solid #1b6b80;
+}
+body[data-theme="dark"] #accountTable td strong { color: #ffffff; }
+
+body[data-theme="dark"] .modal-content {
+    background-color: #12151a;
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+}
+body[data-theme="dark"] .modal-header,
+body[data-theme="dark"] .modal-footer { border-color: var(--border-color); }
+body[data-theme="dark"] .modal-content .form-label,
+body[data-theme="dark"] .modal-content label,
+body[data-theme="dark"] .modal-title { color: var(--text-color) !important; }
+body[data-theme="dark"] .modal-content .form-text,
+body[data-theme="dark"] .modal-content .text-muted { color: #9da5ad !important; }
+body[data-theme="dark"] .modal-content .form-control {
+    background-color: #1a1d21;
+    color: var(--text-color);
+    border-color: var(--border-color);
+}
+body[data-theme="dark"] .modal-content .form-control::placeholder { color: #7a828a; }
+body[data-theme="dark"] .modal-content .form-control:focus {
+    background-color: #1a1d21;
+    color: #ffffff;
+    border-color: #0d6efd;
+}
+body[data-theme="dark"] .modal-content .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+body[data-theme="dark"] .modal-backdrop.show { opacity: 0.7; }
