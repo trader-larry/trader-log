@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block filter_bar %}{% endblock %}
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-4">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white text-center">
+                    <h4>Two-Factor Authentication</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Enter 6-digit code from your app</label>
+                            <input type="text" name="token" class="form-control text-center" 
+                                   placeholder="000000" maxlength="6" required autofocus>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Verify Code</button>
+                    </form>
+                    <hr class="mt-4">   
+                    <div class="text-center">
+                        <p class="mb-0">
+                            <small class="text-muted">Lost your device?</small><br>
+                            <a href="{{ url_for('request_recovery') }}" class="text-decoration-none" style="font-size: 0.85rem;">
+                                Send recovery link to email
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

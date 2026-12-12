@@ -1,0 +1,162 @@
+<div class="custom-card-container">
+<div class="card p-3 mb-4 shadow-sm border-0">
+    <div class="table-responsive table-scroll-container" id="trade-table-container"> 
+        <table class="table table-bordered table-sm mb-0" id="trade-table">
+        <thead>
+            <tr>
+                <th style="width: 50px;"><input type="checkbox" id="select-all-checkbox" class="form-check-input trade-checkbox m-0"></th>
+                {% for header in headers %}
+                    {% if header not in ['raw_setup', 'merged_children_ids', 'Setup', 'setup'] %}
+                        {# We use loop.index because the checkbox is at 0, so the first header is 1 #}
+                        <th onclick="sortTable({{ loop.index }})" 
+                            style="cursor: pointer;" 
+                            class="{% if 'date' in header|lower %}date-column{% endif %}">
+                            
+                            {% if header == 'Option Type' or header == 'Option_Type' %}
+                                Type
+                            {% else %}
+                                {{ header }}
+                            {% endif %}
+                            <span style="font-size: 1.0em; color: #000;">↕</span>
+                        </th>
+                    {% endif %}
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+        {% for row in journal %}
+            {# 1. HIERARCHY LOGIC - RE-SYNCHRONIZED #}
+            {% set children_val = row['merged_children_ids'] | string %}
+
+            {# A row is a child ONLY if it has the 'PARENT:' prefix #}
+            {% set is_child = ('PARENT:' in children_val) %}
+
+            {# A row is a summary ONLY if it is MERGED and is NOT a child leg #}
+            {% set is_summary = row['is_merged_parent'] and not is_child %}
+
+            {# Extract the parent ID for the JavaScript toggle #}
+            {% set parent_id = children_val.split(':')[1] if is_child else '' %}
+
+
+            {# 2. THE TABLE ROW #}
+            <tr class="{% if is_summary %}row-parent{% elif is_child %}row-child{% endif %}"
+                data-id="{{ row['id'] }}"
+                {% if is_child %} 
+                    data-parent="{{ parent_id }}" 
+                    style="display: none; background-color: #fff9c4;" 
+                {% endif %}>
+                                
+                <td class="text-center align-middle" style="width: 80px; min-width: 80px; max-width: 80px;">
+                    <div class="d-flex align-items-center justify-content-center">
+                        {# 1. THE CHECKBOX: Now perfectly aligned in its own track #}
+                        <input type="checkbox" name="trade_ids" value="{{ row['id'] }}" 
+                            class="form-check-input trade-checkbox m-0">
+                        {# 2. ICON SLOT: Always 25px wide to keep the checkbox from shifting #}
+                        <span class="d-inline-block" style="width: 25px; text-align: center;">
+                            {% if is_summary %}
+                                <span class="toggle-icon text-primary" style="cursor: pointer; font-weight: bold; font-size: 1.2rem; width: 25px; min-width: 25px;">+</span>
+                            {% endif %}
+                            {# If it's a child or standalone, this span stays empty but keeps its width #}
+                        </span>
+                    </div>
+                </td>                        
+                {# 4. YOUR EXISTING FORMATTING LOGIC #}
+                {% for header in headers %}
+                    {# We wrap everything in this IF to hide the helper data from the user #}
+                    {% if header not in ['is_merged_parent', 'merged_children_ids', 'Setup', 'setup'] %}
+                        {% set val = row[header] %}                                
+                        {% if header == 'Status' %}
+                            <td>
+                                {% if val == 'Win' %}<span class="badge bg-success">WIN</span>
+                                {% elif val == 'Loss' %}<span class="badge bg-danger">LOSS</span>
+                                {% elif val == 'BE' %}<span class="badge bg-warning text-dark">BE</span>
+                                {% elif val == 'Open' %}<span class="badge bg-info text-dark">OPEN</span>
+                                {% else %}<span class="badge bg-secondary">{{ val }}</span>
+                                {% endif %}
+                            </td>
+
+                        {% elif header == 'Underlying' %}
+
+                        <td>
+                            {# 1. Check if it's the Parent Header (using capital 'Setup') #}
+                            {% if row['Setup'] == 'MERGED' or not (row['merged_children_ids'] and 'PARENT:' in row['merged_children_ids']) %}
+                                <a href="{{ url_for('trade_detail', trade_id=row['id']) }}" class="fw-bold text-decoration-none">
+                                    {{ row['Underlying'] }}
+                                </a>
+                            {# 2. Otherwise, it's a child leg (Plain text) #}
+                            {% else %}
+                                <span class="text-muted">{{ row['Underlying'] }}</span>
+                            {% endif %}
+                        </td>                               
+                        {% elif header == 'Action' %}
+                            <td>
+                                {% if 'Merged' in val or 'MERGED' in val %}
+                                    <span class="badge bg-primary">MERGED</span>
+                                {% elif val == 'DIV' %}
+                                    <span class="badge bg-warning text-dark">DIV</span>
+                                {% elif val == 'DRIP' %}
+                                    <span class="badge bg-info text-dark">DRIP</span>
+                                {% elif val == 'ASGN' %}
+                                    <span class="badge bg-secondary">ASGN</span>
+                                {% elif 'EXP' in val %}
+                                    <span class="badge bg-dark">{{ val }}</span>
+                                {% elif 'BOT' in val %}
+                                    <span class="badge bg-success">{{ val }}</span>
+                                {% elif 'SLD' in val %}
+                                    <span class="badge bg-danger">{{ val }}</span>
+                                {% else %}
+                                    {{ val | safe }}
+                                {% endif %}
+                            </td>
+
+                        {# 5. Default for all other columns #}
+                        {% else %}
+                            <td class="{% if 'date' in header|lower %}date-column{% endif %}">
+                                {% if header == 'Qty' or header == 'Quantity' %}
+                                    {{ val | clean_qty }}
+                                {% else %}
+                                    {{ val }}
+                                {% endif %}
+                            </td>
+                        {% endif %}
+                    {% endif %} {# End of header-hiding check #}
+                {% endfor %}
+            </tr>
+        {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+</div>
+
+<script>
+// --- 4. HIERARCHY (EXPAND/COLLAPSE) LOGIC ---
+// Handles clicking the [+] icon OR the row itself
+document.addEventListener('click', function (e) {
+    const toggleIcon = e.target.classList.contains('toggle-icon') ? e.target : null;
+    const parentRow = e.target.closest('.row-parent');
+
+    // Only proceed if we clicked a toggle icon or a clickable part of a parent row
+    if (!toggleIcon && !parentRow) return;
+    
+    // Prevent expansion if clicking a link, checkbox, or button inside the row
+    if (['A', 'INPUT', 'BUTTON'].includes(e.target.tagName)) return;
+
+    const row = parentRow || toggleIcon.closest('tr');
+    const checkbox = row.querySelector('.trade-checkbox');
+    if (!checkbox) return;
+
+    const parentId = checkbox.value;
+    const children = document.querySelectorAll(`tr[data-parent="${parentId}"]`);
+    const icon = row.querySelector('.toggle-icon');
+
+    if (children.length > 0) {
+        const isHidden = children[0].style.display === 'none';
+        children.forEach(child => {
+            child.style.display = isHidden ? 'table-row' : 'none';
+        });
+        if (icon) icon.innerText = isHidden ? '-' : '+';
+        row.classList.toggle('is-expanded', isHidden);
+    }
+});
+</script>

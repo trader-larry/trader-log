@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+
+{% block title %}Dividend Performance - Trade Journal{% endblock %}
+
+{% block content %}
+
+<div id="chart-area" class="mb-5 text-center">
+    {% if not has_data %}
+        <div class="alert alert-light border p-5 shadow-sm mx-auto" style="max-width: 700px;">
+            <h2>🚫 No Dividend Data Available</h2>
+            <p>Ensure your imports contain 'DIV' within the selected date range.</p>
+        </div>
+    {% else %} 
+
+    <div class="mb-5">
+    {% if open_trades %}
+    <!-- ROW 1: Heading, Form, and Pie Chart Centered on Top -->
+     <div class="custom-card-container">
+       <div class="row justify-content-center mb-5">
+            <div class="col-lg-10 text-center">
+                <h2 class="text-center mb-3">Income Portfolio Allocation</h2>
+
+                <form method="GET" action="{{ url_for('reports_dividend') }}" class="d-flex justify-content-center align-items-center mb-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" 
+                            type="checkbox" 
+                            id="cashToggle" 
+                            {% if include_cash %}checked{% endif %}
+                            onchange="window.location.href='{{ url_for('reports_dividend') }}?include_cash=' + (this.checked ? 'y' : 'n');"
+                            style="cursor: pointer;">
+                        <label class="form-check-label small fw-bold text-muted text-uppercase" for="cashToggle" style="user-select: none; cursor: pointer;">
+                            Include Money Market Positions
+                        </label>
+                    </div>
+                </form>
+
+                <div class="card-body p-2 mt-3">
+                    <img src="{{ url_for('static', filename='charts/div_pie_light.png') }}?v={{ time_stamp }}" 
+                        class="img-fluid rounded chart-light mx-auto">
+                    <img src="{{ url_for('static', filename='charts/div_pie_dark.png') }}?v={{ time_stamp }}" 
+                        class="img-fluid rounded chart-dark mx-auto">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 2: Split 2-Column Table Layout Below -->
+    <div class="custom-card-container">
+        <div class="row justify-content-center">
+            <div class="col-lg-11">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm table-striped-custom mb-0" style="font-size: 0.9rem;">
+                        <thead class="bg-light" style="position: sticky; top: 0; z-index: 10; background-color: #f8f9fa;">
+                            <tr>
+                                <!-- Left Sub-Table Headers -->
+                                <th>Symbol ↕</th>
+                                <th class="text-center"># Shares ↕</th>
+                                <th class="text-end">Total Cost ↕</th>
+                                <th class="text-end">Yield on Cost ↕</th>
+                                <th class="text-end">PADI ↕</th>
+                                
+                                <!-- Visual Spacer Column -->
+                                <th class="bg-transparent border-0" style="width: 25px;"></th>
+
+                                <!-- Right Sub-Table Headers -->
+                                <th>Symbol ↕</th>
+                                <th class="text-center"># Shares ↕</th>
+                                <th class="text-end">Total Cost ↕</th>
+                                <th class="text-end">Yield on Cost ↕</th>
+                                <th class="text-end">PADI ↕</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set total_items = income_positions | length %}
+                            {% set mid = (total_items / 2) | round(0, 'ceil') | int %}
+                            {% for i in range(mid) %}
+                                {% set left_item = income_positions[i] %}
+                                {% set right_index = i + mid %}
+                                {% set right_item = income_positions[right_index] if right_index < total_items else None %}
+                                <tr>
+                                    <!-- Left Column Item -->
+                                    <td class="fw-bold text-primary {% if left_item.status == 'Hold' %}hold-cell{% endif %}">
+                                        {{ left_item.symbol }}
+                                    </td>
+                                    <td class="text-center">{{ "{:,.2f}".format(left_item.shares) }}</td>
+                                    <td class="text-end">${{ "{:,.2f}".format(left_item.total_cost) }}</td>
+                                    <td class="text-end text-success">{{ "{:,.2f}".format(left_item.yoc) }}%</td>
+                                    <td class="text-end fw-bold">${{ "{:,.2f}".format(left_item.annual_income) }}</td>
+                                    
+                                    <!-- Spacer Cell -->
+                                    <td class="bg-transparent border-0"></td>
+
+                                    <!-- Right Column Item (if exists) -->
+                                    {% if right_item %}
+                                        <td class="fw-bold text-primary {% if right_item.status == 'Hold' %}hold-cell{% endif %}">
+                                            {{ right_item.symbol }}
+                                        </td>
+                                        <td class="text-center">{{ "{:,.2f}".format(right_item.shares) }}</td>
+                                        <td class="text-end">${{ "{:,.2f}".format(right_item.total_cost) }}</td>
+                                        <td class="text-end text-success">{{ "{:,.2f}".format(right_item.yoc) }}%</td>
+                                        <td class="text-end fw-bold">${{ "{:,.2f}".format(right_item.annual_income) }}</td>
+                                    {% else %}
+                                        <td></td><td></td><td></td><td></td><td></td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-group-divider fw-bold">
+                            {% set total_cost = income_positions | map(attribute='total_cost') | sum %}
+                            {% set total_padi = income_positions | map(attribute='annual_income') | sum %}
+                            {% set total_yoc = (total_padi / total_cost * 100) if total_cost > 0 else 0 %}
+                            <tr>
+                                <!-- Left side: Descriptive label -->
+                                <td colspan="5"></td>
+                                
+                                <!-- Spacer Column -->
+                                <td class="bg-transparent border-0"></td>
+                                
+                                <!-- Right side: Numerical totals -->
+                                <td colspan="2" class="small fst-italic">Combined Portfolio Totals</td>
+                                <td class="text-end">${{ "{:,.2f}".format(total_cost) }}</td>
+                                <td class="text-end text-success">{{ "{:,.2f}".format(total_yoc) }}%</td>
+                                <td class="text-end text-success">${{ "{:,.2f}".format(total_padi) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <div class="mt-2 ms-1">
+                    <a href="{{ url_for('dividend_yield_tracker') }}" class="text-decoration-none small text-muted hover-info">
+                        <i class="fas fa-edit me-1" style="font-size: 0.75rem;"></i>Manually Edit Yields
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+        <div class="text-center">
+            <h2 class="text-center mb-3">Income Portfolio Allocation</h2>
+
+            <form method="GET" action="{{ url_for('reports_dividend') }}" class="d-flex justify-content-center align-items-center mb-3">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" 
+                        type="checkbox" 
+                        id="cashToggle" 
+                        {% if include_cash %}checked{% endif %}
+                        onchange="window.location.href='{{ url_for('reports_dividend') }}?include_cash=' + (this.checked ? 'y' : 'n');"
+                        style="cursor: pointer;">
+                    <label class="form-check-label small fw-bold text-muted text-uppercase" for="cashToggle" style="user-select: none; cursor: pointer;">
+                        Include Money Market Positions
+                    </label>
+                </div>
+            </form>
+
+            <div class="alert alert-light border p-4 shadow-sm mx-auto text-center" style="max-width: 700px;">
+                <p class="mb-0 text-muted">No open positions currently assigned to the 'Income' strategy.</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+        <div class="custom-card-container">
+            <div class="row mx-auto w-100">
+                <!-- Chart 1: Existing Actual vs Projected Trend -->
+                <div class="col-lg-6 mb-5 text-center">
+                    <h2 class="text-center mb-3">Current Year Income Trend</h2>
+                    <div class="custom-card-container mx-auto" style="width: 100%;">
+                        <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                            <canvas id="dividendTrendCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 2: New Year-over-Year Comparison Chart -->
+                {% if grid %}
+                <div class="col-lg-6 mb-5 text-center">
+                    <h2 class="text-center mb-3">Year over Year Comparison</h2>
+                    <div class="custom-card-container mx-auto" style="width: 100%;">
+                        <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                            <canvas id="dividendYoyCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if grid %}
+    <div class="custom-card-container">
+        <h3 class="text-center mb-3">Yearly Dividend Income Comparison</h3>
+        <div class="card p-3 mb-4 shadow-sm border-0"> 
+            <div class="table-responsive shadow-sm rounded">
+                <table class="table table-bordered table-sm table-striped-custom mb-0">
+                    <thead class="bg-light fw-bold">
+                        <tr>
+                            <th class="text-center">Month</th>
+                            {% for year in display_years %}
+                                <th class="text-center">{{ year }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for month_name in months %}
+                        <tr>
+                            <td class="text-center">{{ month_name }}</td>
+                            {% for year in display_years %}
+                                <td class="text-center">
+                                    {% set income = grid[month_name].get(year, 0) %}
+                                    
+                                    {% if income > 0 %}
+                                        <span class="text-success fw-bold">${{ "{:,.2f}".format(income) }}</span>
+                                        
+                                        {# No "Report" link for totals typed into dividend_history.json (no trades behind them) #}
+                                        {% if (year|string ~ '-' ~ month_name) not in history_cells %}
+                                            <a href="{{ url_for('reports_dividend_monthly', year=year, month=grid[month_name]['Month_Num']) }}" 
+                                            class="ms-2 text-primary" 
+                                            title="View {{ month_name }} {{ year }} Report"
+                                            style="text-decoration: none; line-height: 1;">
+                                                <i class="bi bi-arrow-right-circle-fill" style="font-size: 0.9rem;"></i>
+                                            </a>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted" style="font-size: 0.8rem;">—</span>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="bg-light fw-bold">
+                        <tr>
+                            <td class="text-center">TOTAL</td>
+                            {% for year in display_years %}
+                                <td class="text-center">
+                                    {% set annual_total = [] %}
+                                    {% for m in months %}
+                                        {% if annual_total.append(grid[m].get(year, 0)) %}{% endif %}
+                                    {% endfor %}
+                                    ${{ "{:,.2f}".format(annual_total|sum) }}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if has_data %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Helper to evaluate theme state on document.body
+        function checkIsDark() {
+            return document.body.getAttribute('data-theme') === 'dark';
+        }
+
+        // Returns color palette based on theme state
+        function getThemePalette(isDark) {
+            return {
+                textColor: isDark ? '#e6edf3' : '#212529',
+                gridColor: isDark ? '#444444' : '#e0e0e0',
+                tooltipBg: isDark ? '#161b22' : '#333333',
+                tooltipText: isDark ? '#e6edf3' : '#ffffff'
+            };
+        }
+
+        const initialPalette = getThemePalette(checkIsDark());
+
+        let trendChart = null;
+        let yoyChart = null;
+
+        // 1. CHART 1: Actual vs Projected
+        const trendCanvas = document.getElementById('dividendTrendCanvas');
+        if (trendCanvas) {
+            trendChart = new Chart(trendCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: {{ monthly_labels_json | safe }},
+                    datasets: [
+                        {
+                            label: 'Actual Income',
+                            data: {{ monthly_values_json | safe }},
+                            backgroundColor: (ctx) => ctx.raw >= 0 ? '#198754' : '#dc3545',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Projected Income',
+                            data: {{ projected_values_json | safe }},
+                            backgroundColor: '#a3cfbb',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            display: true, 
+                            labels: { color: initialPalette.textColor }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Monthly Dividend Income (Actual vs Projected)',
+                            color: initialPalette.textColor,
+                            font: { size: 16, weight: 'bold' }
+                        },
+                        tooltip: {
+                            backgroundColor: initialPalette.tooltipBg,
+                            titleColor: initialPalette.tooltipText,
+                            bodyColor: initialPalette.tooltipText,
+                            borderColor: '#444444',
+                            borderWidth: 1,
+                            callbacks: { 
+                                label: (ctx) => ' ' + ctx.dataset.label + ': $' + ctx.parsed.y.toLocaleString() 
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            stacked: true, 
+                            ticks: { color: initialPalette.textColor } 
+                        },
+                        y: { 
+                            stacked: true,
+                            grid: { color: initialPalette.gridColor },
+                            ticks: { 
+                                color: initialPalette.textColor, 
+                                callback: (v) => '$' + v.toLocaleString() 
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. CHART 2: Year over Year Comparison (From Grid)
+        {% if grid %}
+        const yoyCanvas = document.getElementById('dividendYoyCanvas');
+        if (yoyCanvas) {
+            const colorPalette = ['#0d6efd', '#198754', '#ffc107', '#6f42c1', '#fd7e14'];
+
+            yoyChart = new Chart(yoyCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: {{ months | tojson | safe }},
+                    datasets: [
+                        {% for year in display_years %}
+                        {
+                            label: '{{ year }}',
+                            data: [
+                                {% for month_name in months %}
+                                    {{ grid[month_name].get(year, 0) }},
+                                {% endfor %}
+                            ],
+                            backgroundColor: colorPalette[{{ loop.index0 }} % colorPalette.length],
+                            borderRadius: 4
+                        },
+                        {% endfor %}
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            display: true, 
+                            labels: { color: initialPalette.textColor }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Monthly Dividend Comparison by Year',
+                            color: initialPalette.textColor,
+                            font: { size: 16, weight: 'bold' }
+                        },
+                        tooltip: {
+                            backgroundColor: initialPalette.tooltipBg,
+                            titleColor: initialPalette.tooltipText,
+                            bodyColor: initialPalette.tooltipText,
+                            borderColor: '#444444',
+                            borderWidth: 1,
+                            callbacks: { 
+                                label: (ctx) => ' ' + ctx.dataset.label + ': $' + ctx.parsed.y.toLocaleString() 
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            stacked: false, 
+                            ticks: { color: initialPalette.textColor } 
+                        },
+                        y: { 
+                            stacked: false,
+                            grid: { color: initialPalette.gridColor },
+                            ticks: { 
+                                color: initialPalette.textColor, 
+                                callback: (v) => '$' + v.toLocaleString() 
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        {% endif %}
+
+        // Dynamic Theme Updater for both charts
+        function updateChartTheme() {
+            const isDark = checkIsDark();
+            const palette = getThemePalette(isDark);
+
+            const activeCharts = [trendChart, yoyChart].filter(Boolean);
+
+            activeCharts.forEach(chart => {
+                if (chart.options.plugins.legend) {
+                    chart.options.plugins.legend.labels.color = palette.textColor;
+                }
+                chart.options.plugins.title.color = palette.textColor;
+                chart.options.plugins.tooltip.backgroundColor = palette.tooltipBg;
+                chart.options.plugins.tooltip.titleColor = palette.tooltipText;
+                chart.options.plugins.tooltip.bodyColor = palette.tooltipText;
+
+                chart.options.scales.x.ticks.color = palette.textColor;
+                chart.options.scales.y.ticks.color = palette.textColor;
+                chart.options.scales.y.grid.color = palette.gridColor;
+
+                chart.update();
+            });
+        }
+
+        // Live Observer on document.body[data-theme]
+        const themeObserver = new MutationObserver(updateChartTheme);
+        themeObserver.observe(document.body, { 
+            attributes: true, 
+            attributeFilter: ['data-theme'] 
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

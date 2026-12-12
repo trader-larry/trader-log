@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block filter_bar %}{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Strategy Management</h2>
+    <p class="text-muted">Rename your strategies to clean up your reports.</p>
+
+    <table class="table table-hover mt-4">
+        <thead class="table-light">
+            <tr>
+                <th>Current Strategy Name</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for strat in strategies %}
+            <tr>
+                <td>{{ strat }}</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary" 
+                            onclick="openRenameModal('{{ strat }}')">
+                        Rename
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="renameModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Rename Strategy</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="old_name" id="old_name_input">
+                <div class="mb-3">
+                    <label>Current Name</label>
+                    <input type="text" id="display_old_name" class="form-control" disabled>
+                </div>
+                <div class="mb-3">
+                    <label>New Name</label>
+                    <input type="text" name="new_name" class="form-control" required placeholder="e.g. Iron Condor">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openRenameModal(name) {
+    document.getElementById('old_name_input').value = name;
+    document.getElementById('display_old_name').value = name;
+    var myModal = new bootstrap.Modal(document.getElementById('renameModal'));
+    myModal.show();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-11 col-lg-11 mx-auto">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="mb-0 text-primary">Yield Configuration</h5>
+                <a href="{{ url_for('reports_dividend') }}" class="btn btn-warning shadow-sm">
+                    <i class="fas fa-arrow-left me-1"></i> Back to Report
+                </a>
+            </div>
+
+            <div class="table-responsive border shadow-sm">
+                <table class="table table-md table-bordered table-hover mb-0" style="font-size: 0.9rem;">
+                    <thead>
+                        <tr>
+                            <th class="text-center">Status</th>
+                            <th>Symbol</th>
+                            <th class="text-center">Qty</th> 
+                            <th class="text-center">Total Cost</th>
+                            <th class="text-center">Current Yield (%)</th>
+                            <th class="text-center">Annual Div ($)</th>
+                            <th class="text-center">Freq</th> 
+                            <th class="text-center">Start Mo</th> 
+                            <th class="text-center">Yield on Cost (YOC)</th>
+                            <th class="text-center">Last Updated</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in tracker_data %}
+                        <tr>
+                            <form action="{{ url_for('save_yield') }}" method="POST">
+                            <input type="hidden" name="symbol" value="{{ item.symbol }}">
+                            
+                            <!-- Status Column (1st Position) -->
+                            <td class="text-center align-middle {% if item.status == 'Hold' %}table-warning{% endif %}" 
+                                id="status-cell-{{ loop.index }}" 
+                                style="{% if item.status == 'Hold' %}background-color: #fff3cd !important;{% endif %}">
+                                <div class="form-check d-inline-flex align-items-center justify-content-center gap-1 mb-0">
+                                    <input class="form-check-input status-checkbox" type="checkbox" name="status" value="Hold" 
+                                        id="status_{{ loop.index }}" 
+                                        {% if item.status == 'Hold' %}checked{% endif %}
+                                        onchange="toggleStatus(this, 'status-cell-{{ loop.index }}', 'status-text-{{ loop.index }}')">
+                                    <label class="form-check-label small fw-bold ms-1" for="status_{{ loop.index }}" id="status-text-{{ loop.index }}" style="cursor: pointer;">
+                                        {{ item.status if item.status == 'Hold' else 'OK' }}
+                                    </label>
+                                </div>
+                            </td>
+
+                            <td class="fw-bold text-primary">{{ item.symbol }}</td>                            
+                            <td class="text-center">
+                                {% if item.quantity >= 1000 %}
+                                    {{ "{:,.1f}K".format(item.quantity / 1000) | replace('.0K', 'K') }}
+                                {% else %}
+                                    {{ "{:,.0f}".format(item.quantity) }}
+                                {% endif %}
+                            </td>                            
+                            <td class="text-center">${{ "{:,.2f}".format(item.total_cost) }}</td>                          
+                            <td class="text-center fw-bold text-dark">{{ "{:,.2f}".format(item.manual_yield) }}%</td>
+
+                            <td class="text-center">
+                                <div class="input-group input-group-sm mx-auto" style="width: 110px;">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" step="0.0001" name="manual_dividend_amt" 
+                                        class="form-control text-center" value="{{ item.div_amt }}">
+                                </div>
+                            </td>
+
+                            <td class="text-center align-middle">
+                            <select name="frequency" class="form-select form-select-sm">
+                                <option value="Weekly" {% if item.frequency == 'Weekly' %}selected{% endif %}>Weekly</option>
+                                <option value="Monthly" {% if item.frequency in ['Monthly', None, ''] %}selected{% endif %}>Monthly</option>
+                                <option value="Quarterly" {% if item.frequency == 'Quarterly' %}selected{% endif %}>Quarterly</option>
+                            </select>
+                            </td>
+
+                            <td class="text-center align-middle">
+                                <select name="first_payment_month" class="form-select form-select-sm">
+                                    {% for m in range(1, 13) %}
+                                        <option value="{{ m }}" {% if item.first_payment_month == m %}selected{% endif %}>{{ m }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+
+                            <td class="text-center fw-bold text-success">
+                                {{ "{:,.2f}".format(item.yoc) }}%
+                            </td>
+
+                            <td class="text-center {% if item.yield_direction == 'up' %}text-success fw-bold{% elif item.yield_direction == 'down' %}text-danger fw-bold{% else %}text-muted{% endif %}" style="font-size: 0.8rem;">
+                                {% if item.last_updated %}
+                                    {% if item.last_updated is string %}
+                                        {{ item.last_updated }}
+                                    {% else %}
+                                        {{ item.last_updated.strftime('%Y-%m-%d') }}
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            
+                            <td class="text-center">
+                                <button type="submit" class="btn btn-sm btn-success px-3">Save</button>
+                            </td>
+                            </form>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-muted mt-2 ps-1">
+                <i class="fas fa-info-circle me-1"></i> Updates here are applied to the Dividend Performance report.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleStatus(checkbox, cellId, textId) {
+    const cell = document.getElementById(cellId);
+    const textLabel = document.getElementById(textId);
+    if (checkbox.checked) {
+        cell.classList.add('table-warning');
+        cell.style.setProperty('background-color', '#fff3cd', 'important');
+        textLabel.textContent = 'Hold';
+    } else {
+        cell.classList.remove('table-warning');
+        cell.style.removeProperty('background-color');
+        textLabel.textContent = 'OK';
+    }
+}
+</script>
+{% endblock %}

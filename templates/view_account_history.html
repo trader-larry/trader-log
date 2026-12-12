@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{# This empty block removes the filter bar specifically for this page #}
+{% block filter_bar %}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1">
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('trading_accounts') }}">Accounts</a></li>
+                    <li class="breadcrumb-item active">{{ account_name }} History</li>
+                </ol>
+            </nav>
+        </div>
+        <a href="{{ url_for('trading_accounts') }}" class="btn btn-warning shadow-sm">← Back To Previous Page</a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 text-center">Date & Time</th> 
+                        <th class="text-center">Broker</th> 
+                        <th class="text-center">Account Name</th> 
+                        <th class="text-center">Filename</th> 
+                        <th class="text-center">Executions</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in history %}
+                    <tr>
+                        <td class="ps-4 text-center"> <span class="d-block fw-bold text-dark">{{ event.upload_time.strftime('%b %d, %Y') }}</span>
+                            <small class="text-muted">{{ event.upload_time.strftime('%I:%M %p') }}</small>
+                        </td>
+                        <td class="text-center"> <span class="badge bg-secondary-soft text-secondary">{{ event.account_ref.broker }}</span>
+                        </td>
+                        <td class="text-center"> <span class="fw-medium text-dark">{{ event.account_rel.name }}</span>
+                        </td>
+                        <td class="text-center"> <div class="d-flex justify-content-center align-items-center">
+                                <code class="text-primary me-2">{{ event.filename }}</code>
+                                <a href="#" class="btn btn-link btn-sm p-0 text-muted" title="Download original CSV (Feature coming soon)">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            {% if event.trades_added > 0 %}
+                                <span class="badge bg-success-soft text-success">{{ event.trades_added }}</span>
+                            {% else %}
+                                <span class="badge bg-light text-muted">0</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <button class="btn btn-sm btn-outline-danger" 
+                                    onclick="confirmDeleteBatch('{{ event.batch_id }}', '{{ event.trades_added }}')"
+                                    title="Delete all trades from this import">
+                                <i class="bi bi-trash3 me-1"></i> Delete
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    ...
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDeleteBatch(batchId, count) {
+    if (confirm(`Are you sure you want to delete this import? This will remove all ${count} executions from your journal. This cannot be undone.`)) {
+        // We will create this route next
+        window.location.href = `/account/delete-batch/${batchId}`;
+    }
+}
+</script>
+
+<style>
+    .bg-success-soft { background-color: #e6fcf5; border: 1px solid #c3fae8; color: #0ca678; }
+    .bg-secondary-soft { background-color: #f8f9fa; border: 1px solid #dee2e6; color: #495057; }
+    .table thead th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; color: #6c757d; border-top: none; }
+</style>
+{% endblock %}

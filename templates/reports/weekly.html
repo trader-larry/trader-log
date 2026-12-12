@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% set download_name = "weekly-report" %}{# Download image / PDF buttons, see base.html #}
+
+{% block title %}Weekly Report - Trade Journal{% endblock %}
+
+{% block content %}
+
+<div id="chart-area" class="mb-5 text-center">
+    <h1 class="mt-4">Weekly Performance Summary</h1>
+    <p class="text-muted small">{{ start_date }} to {{ end_date }}</p>
+
+    {% if not has_data %}
+        <div class="alert alert-light border p-5 shadow-sm mx-auto" style="max-width: 700px;">
+            <h2 class="text-muted">🚫 No Chart Data Available</h2>
+            <p class="mb-0 text-secondary">Please adjust your filters.</p>
+        </div>
+    {% else %}
+        <div class="card shadow-sm border-1 mx-auto" style="max-width: 1200px; background: transparent;">
+            <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                <canvas id="interactiveWeeklyBarCanvas"></canvas>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% if trade_stats_list %}
+<hr>
+    <h3 class="text-center mb-3">Weekly Performance Statistics</h3>
+<div class="custom-card-container">
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered table-sm table-striped-custom mb-0" id="weekly-stats-table">
+            <thead class="bg-light" style="position: sticky; top: 0; z-index: 10; background-color: #f8f9fa; cursor: pointer;">
+                <tr>
+                    <th onclick="sortTable(0)" class="text-center">Week Ending ↕</th>
+                    <th onclick="sortTable(6)" class="text-center">Gross PnL ↕</th> 
+                    <th onclick="sortTable(5)" class="text-center">Fees ↕</th>   
+                    <th onclick="sortTable(1)" class="text-center">Net PnL ↕</th>
+                    <th onclick="sortTable(7)" class="text-center"># of Trades ↕</th>                                            
+                    <th onclick="sortTable(2)" class="text-center">Win % ↕</th>
+                    <th onclick="sortTable(3)" class="text-center">Avg Return ↕</th>
+                    <th onclick="sortTable(4)" class="text-center">Profit Factor ↕</th>                    
+                    <th class="text-center" data-html2canvas-ignore="true">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stats in trade_stats_list %}
+                <tr>
+                    <td class="text-center fw-bold" data-sort="{{ stats['Week_Start'].strftime('%Y-%m-%d') }}">
+                        {{ stats['Week_Label'] }}
+                    </td> 
+                    <td class="text-center {{ 'text-success' if stats['Return Gross PnL'] >= 0 else 'text-danger' }}">
+                        ${{ "{:,.2f}".format(stats['Return Gross PnL']) }}
+                    </td> 
+                    <td class="text-center text-muted">
+                        ${{ "{:,.2f}".format(stats['Commissions & Fees']) }}
+                    </td>                 
+                    <td class="text-center fw-bold {{ 'text-success' if stats['Return Net PnL'] >= 0 else 'text-danger' }}">
+                        ${{ "{:,.2f}".format(stats['Return Net PnL']) }}
+                    </td>  
+                    <td class="text-center">{{ stats['# of Trades'] }}</td>                 
+                    <td class="text-center">{{ "{:.1f}%".format(stats['Win %']) }}</td>
+                    <td class="text-center {{ 'text-success' if stats['Average Return $'] >= 0 else 'text-danger' }}">
+                        ${{ "{:,.2f}".format(stats['Average Return $']) }}
+                    </td>
+                    <td class="text-center">{{ "{:.2f}".format(stats['Profit Factor']) }}</td>                    
+                    <td data-html2canvas-ignore="true" class="text-center fw-bold">
+                        <a href="{{ url_for('weekly_report_detail', year=stats['Week_Start'].strftime('%Y')|int, month=stats['Week_Start'].strftime('%m')|int, day=stats['Week_Start'].strftime('%d')|int) }}" class="text-decoration-none">
+                            Report
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if has_data %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const canvasElement = document.getElementById('interactiveWeeklyBarCanvas');
+        if (!canvasElement) return;
+
+        const ctx = canvasElement.getContext('2d');
+
+        // Helper to evaluate theme state on document.body
+        function checkIsDark() {
+            return document.body.getAttribute('data-theme') === 'dark';
+        }
+
+        // Returns color palette based on theme state
+        function getThemePalette(isDark) {
+            return {
+                textColor: isDark ? '#e6edf3' : '#212529',
+                gridColor: isDark ? '#444444' : '#e0e0e0',
+                tooltipBg: isDark ? '#161b22' : '#333333',
+                tooltipText: isDark ? '#e6edf3' : '#ffffff'
+            };
+        }
+
+        // 1. Extract raw data & compute weekly average
+        const chartData = {{ weekly_values_json | safe }};
+        const totalPnL = chartData ? chartData.reduce((sum, value) => sum + value, 0) : 0;
+        const weeklyAvg = chartData && chartData.length > 0 ? totalPnL / chartData.length : 0;
+        const formattedAvg = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(weeklyAvg);
+
+        const initialPalette = getThemePalette(checkIsDark());
+
+        // 2. Instantiate Chart
+        const weeklyBarChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: {{ weekly_labels_json | safe }},
+                datasets: [{
+                    label: 'Net PnL',
+                    data: chartData,
+                    backgroundColor: (ctx) => ctx.raw >= 0 ? '#198754' : '#dc3545',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    title: {
+                        display: true,
+                        text: `Weekly PnL Performance Chart (Avg: ${formattedAvg})`,
+                        color: initialPalette.textColor,
+                        font: { size: 16, weight: 'bold' }
+                    },
+                    tooltip: {
+                        backgroundColor: initialPalette.tooltipBg,
+                        titleColor: initialPalette.tooltipText,
+                        bodyColor: initialPalette.tooltipText,
+                        borderColor: '#444444',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: (ctx) => ' PnL: $' + ctx.parsed.y.toLocaleString()
+                        }
+                    }
+                },
+                scales: {
+                    x: { 
+                        ticks: { color: initialPalette.textColor } 
+                    },
+                    y: { 
+                        grid: { color: initialPalette.gridColor },
+                        ticks: { 
+                            color: initialPalette.textColor, 
+                            callback: (v) => '$' + v.toLocaleString() 
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Dynamic Theme Updater
+        function updateChartTheme() {
+            const isDark = checkIsDark();
+            const palette = getThemePalette(isDark);
+
+            // Update title & tooltip colors
+            weeklyBarChart.options.plugins.title.color = palette.textColor;
+            weeklyBarChart.options.plugins.tooltip.backgroundColor = palette.tooltipBg;
+            weeklyBarChart.options.plugins.tooltip.titleColor = palette.tooltipText;
+            weeklyBarChart.options.plugins.tooltip.bodyColor = palette.tooltipText;
+
+            // Update scale colors
+            weeklyBarChart.options.scales.x.ticks.color = palette.textColor;
+            weeklyBarChart.options.scales.y.ticks.color = palette.textColor;
+            weeklyBarChart.options.scales.y.grid.color = palette.gridColor;
+
+            weeklyBarChart.update();
+        }
+
+        // 4. Live Observer on document.body[data-theme]
+        const themeObserver = new MutationObserver(updateChartTheme);
+        themeObserver.observe(document.body, { 
+            attributes: true, 
+            attributeFilter: ['data-theme'] 
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

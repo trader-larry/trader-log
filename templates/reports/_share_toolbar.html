@@ -1,0 +1,185 @@
+{# Share view toggle, plus optional "Download image / PDF" buttons.
+
+   Share view hides everything on the page marked data-share-hide (average and
+   biggest win/loss, trade counts, symbol count) so a screenshot is safe to post.
+   The choice is remembered in the browser.
+
+   _stats_grid.html includes this right under the stats grid. A page that wants
+   it somewhere else (the recap pages put it at the very bottom, so it stays out
+   of screenshots) sets share_toolbar_external = true before including the stats
+   grid, then includes this file itself.
+
+   Optional, set before including:
+     share_capture_id - id of the element to save as an image / PDF. When set,
+                        the Download buttons appear.
+     share_file_name  - file name for the download, without extension.
+     share_show_toggle - set to false to leave out the Share view button
+                         (for pages with nothing marked data-share-hide). #}
+<style>
+    body.share-mode [data-share-hide] { display: none !important; }
+</style>
+<div id="share-toolbar" class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-2 d-print-none" data-html2canvas-ignore="true">
+    {% if share_capture_id %}
+    <span id="share-download-status" class="small text-muted me-1" role="status"></span>
+    <button type="button" id="share-download-png" class="btn btn-sm btn-outline-primary"
+            title="Save the recap above as a PNG picture">
+        <i class="fas fa-image me-1"></i> Download image
+    </button>
+    <button type="button" id="share-download-pdf" class="btn btn-sm btn-outline-primary"
+            title="Open the print window for the recap above; choose 'Save as PDF' there">
+        <i class="fas fa-file-pdf me-1"></i> Download PDF
+    </button>
+    {% endif %}
+    {% if share_show_toggle is not defined or share_show_toggle %}
+    <button type="button" id="share-view-toggle" class="btn btn-sm btn-outline-secondary"
+            aria-pressed="false" title="Hide rows that reveal trade sizes, trade counts and symbol count">
+        Share view: Off
+    </button>
+    {% endif %}
+</div>
+
+<script>
+(function () {
+    var KEY = 'statsGridShareView';
+    var btn = document.getElementById('share-view-toggle');
+    if (!btn) return;
+    function apply(on) {
+        document.body.classList.toggle('share-mode', on);
+        btn.textContent = 'Share view: ' + (on ? 'On' : 'Off');
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.classList.toggle('btn-warning', on);
+        btn.classList.toggle('btn-outline-secondary', !on);
+    }
+    var on = false;
+    try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    apply(on);
+    btn.addEventListener('click', function () {
+        on = !on;
+        try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+        apply(on);
+    });
+})();
+</script>
+
+{% if share_capture_id %}
+{# html2canvas is bundled in static/js/vendor so this works with no internet. #}
+<script src="{{ url_for('static', filename='js/vendor/html2canvas.min.js') }}"></script>
+<script>
+(function () {
+    var target = document.getElementById({{ share_capture_id|tojson }});
+    var fileName = {{ (share_file_name or 'recap')|tojson }};
+    var pngBtn = document.getElementById('share-download-png');
+    var pdfBtn = document.getElementById('share-download-pdf');
+    var status = document.getElementById('share-download-status');
+    if (!target || !pngBtn || !pdfBtn) return;
+
+    function setBusy(busy, text) {
+        pngBtn.disabled = busy;
+        pdfBtn.disabled = busy;
+        status.textContent = text || '';
+    }
+
+    // Tables in a scroll box only show part of their rows on screen.
+    // Measure how tall the page would be with every row showing.
+    function fullHeight() {
+        var extra = 0;
+        target.querySelectorAll('*').forEach(function (el) {
+            var oy = getComputedStyle(el).overflowY;
+            if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) {
+                extra += el.scrollHeight - el.clientHeight;
+            }
+        });
+        return target.scrollHeight + extra + 32;
+    }
+
+    // Draws the page exactly as it looks now (theme and Share view included),
+    // with scroll boxes opened up so every row is in the picture.
+    function capture() {
+        var bg = getComputedStyle(document.body).backgroundColor;
+        if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = '#ffffff';
+        // Browsers refuse very large pictures, so long pages get a lower
+        // sharpness instead of failing.
+        var w = target.offsetWidth + 32, h = fullHeight();
+        var scale = Math.max(2, window.devicePixelRatio || 1);
+        scale = Math.min(scale, 16000 / h, Math.sqrt(120000000 / (w * h)));
+        scale = Math.max(scale, 0.5);
+        return html2canvas(target, {
+            backgroundColor: bg,
+            scale: scale,
+            useCORS: true,
+            logging: false,
+            windowWidth: document.documentElement.clientWidth,
+            onclone: function (doc) {
+                // A little breathing room around the edges of the picture.
+                var el = doc.getElementById(target.id);
+                if (!el) return;
+                el.style.padding = '16px';
+                el.querySelectorAll('*').forEach(function (box) {
+                    var oy = doc.defaultView.getComputedStyle(box).overflowY;
+                    if (oy === 'auto' || oy === 'scroll') {
+                        box.style.maxHeight = 'none';
+                        box.style.height = 'auto';
+                        box.style.overflowY = 'visible';
+                    }
+                });
+            }
+        });
+    }
+
+    function fail(err) {
+        console.error('Recap download failed:', err);
+        setBusy(false, 'Could not create the file. Try again, or take a screenshot.');
+    }
+
+    pngBtn.addEventListener('click', function () {
+        setBusy(true, 'Creating image...');
+        capture().then(function (canvas) {
+            canvas.toBlob(function (blob) {
+                if (!blob) return fail('empty image');
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = fileName + '.png';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+                setBusy(false, 'Image saved to your Downloads folder.');
+            }, 'image/png');
+        }).catch(fail);
+    });
+
+    // PDF: print the same picture on one page, so the PDF matches the image.
+    // The browser's print window opens; choose "Save as PDF" as the printer.
+    pdfBtn.addEventListener('click', function () {
+        setBusy(true, 'Preparing PDF...');
+        capture().then(function (canvas) {
+            var dataUrl = canvas.toDataURL('image/png');
+            var landscape = canvas.width > canvas.height;
+            var frame = document.createElement('iframe');
+            frame.setAttribute('aria-hidden', 'true');
+            frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+            document.body.appendChild(frame);
+            var doc = frame.contentWindow.document;
+            doc.open();
+            doc.write('<!DOCTYPE html><html><head><title>' + fileName + '</title><style>' +
+                '@page { size: ' + (landscape ? 'landscape' : 'portrait') + '; margin: 8mm; }' +
+                'html, body { margin: 0; height: 100%; }' +
+                'body { display: flex; align-items: flex-start; justify-content: center; }' +
+                'img { max-width: 100%; max-height: 100%; object-fit: contain; }' +
+                '</style></head><body><img alt=""></body></html>');
+            doc.close();
+            var img = doc.querySelector('img');
+            img.onload = function () {
+                setBusy(false, '');
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+                setTimeout(function () { frame.remove(); }, 60000);
+            };
+            img.onerror = fail;
+            img.src = dataUrl;
+        }).catch(fail);
+    });
+})();
+</script>
+{% endif %}

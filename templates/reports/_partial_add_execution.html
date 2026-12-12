@@ -1,0 +1,115 @@
+<form action="{{ url_for('add_manual_execution') }}" method="POST">
+    <input type="hidden" name="account_id" value="{{ parent_trade.account_id }}">
+    <input type="hidden" name="parent_id" value="{{ parent_trade.id }}">
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label small fw-bold">Date</label>
+            <input type="datetime-local" name="Run Date" class="form-control" required>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label small fw-bold">Action</label>
+            <select name="Action" id="action_select_detail" class="form-select">
+                <option value="YOU BOUGHT">YOU BOUGHT (BOT)</option>
+                <option value="YOU SOLD">YOU SOLD (SLD)</option>
+            </select>
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label small fw-bold">Type</label>
+            <select name="Security_Type" id="sec_type_detail" class="form-select" onchange="toggleOptionFieldsDetail()">
+                <option value="Stock" {{ 'selected' if parent_trade.security_type == 'Stock' }}>Stock</option>
+                <option value="Option" {{ 'selected' if parent_trade.security_type == 'Option' }}>Option</option>
+            </select>
+        </div>
+
+        <div class="col-md-12">
+            <label class="form-label small fw-bold">Underlying</label>
+            <input type="text" name="Underlying" class="form-control" value="{{ parent_trade.underlying }}" required>
+        </div>
+
+        <div id="option_fields_detail" class="row g-3 p-0 m-0 mt-2" style="display: {{ 'flex' if parent_trade.security_type == 'Option' else 'none' }};">
+            <div class="col-md-4">
+                <input type="text" name="Option_Type" class="form-control" placeholder="CALL/PUT" value="{{ parent_trade.option_type or '' }}">
+            </div>
+            <div class="col-md-4">
+                <input type="number" step="any" name="Strike" class="form-control" placeholder="Strike" value="{{ parent_trade.strike or '' }}">
+            </div>
+            <div class="col-md-4">
+                <input type="date" name="Expiration_Date" class="form-control" value="{{ parent_trade.expiration_date }}">
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">Quantity</label>
+            <input type="number" step="0.001" name="Quantity" class="form-control" value="1" required>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">Price</label>
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" step="0.01" name="Price" class="form-control" placeholder="0.00" required>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">Commission</label>
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" step="0.01" name="Commission" class="form-control" value="0.00">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold small">Fees</label>
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" step="0.01" name="Fees" class="form-control" value="0.00">
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100 mt-4 py-2 fw-bold">Add Execution</button>
+</form>
+
+<script>
+function toggleOptionFieldsDetail() {
+    const secType = document.getElementById('sec_type_detail').value;
+    const optFields = document.getElementById('option_fields_detail');
+    const actionSelect = document.getElementById('action_select_detail');
+    
+    // Toggle field visibility
+    optFields.style.display = (secType === 'Option') ? 'flex' : 'none';
+
+    // Clear existing options
+    actionSelect.innerHTML = '';
+
+    // Repopulate based on selection
+    if (secType === 'Option') {
+        const optActions = [
+            {val: 'BOT-O', text: 'BUY TO OPEN (BOT-O)'},
+            {val: 'BOT-C', text: 'BUY TO CLOSE (BOT-C)'},
+            {val: 'SLD-O', text: 'SELL TO OPEN (SLD-O)'},
+            {val: 'SLD-C', text: 'SELL TO CLOSE (SLD-C)'}
+        ];
+        optActions.forEach(a => {
+            let el = document.createElement("option");
+            el.textContent = a.text;
+            el.value = a.val;
+            actionSelect.appendChild(el);
+        });
+    } else {
+        const stockActions = [
+            {val: 'BOT', text: 'YOU BOUGHT (BOT)'},
+            {val: 'SLD', text: 'YOU SOLD (SLD)'}
+        ];
+        stockActions.forEach(a => {
+            let el = document.createElement("option");
+            el.textContent = a.text;
+            el.value = a.val;
+            actionSelect.appendChild(el);
+        });
+    }
+}
+// Run once on load to ensure state is correct if "Option" was already selected
+document.addEventListener("DOMContentLoaded", toggleOptionFieldsDetail);
+</script>

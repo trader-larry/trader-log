@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Trade Calendar - Trade Journal{% endblock %}
+
+{% block content %}
+
+{# Determine layout: 3 columns for short date ranges, 4 columns for multi-month/year views #}
+{% set is_3col = quick_filter|lower in ['today', 'last_7_days', 'last 7 days', 'this_month', 'this month', 'last_month', 'last month'] %}
+
+{# Everything inside calendar-capture goes into the Download image / PDF file. #}
+<div id="calendar-capture">
+<div class="row align-items-center mb-4">
+    <div class="col-3 d-none d-md-block"></div>
+
+    <div class="col-12 col-md-6">
+        <h1 class="text-center m-0">📅 Trade Calendar</h1>
+    </div>
+
+    {# The switches stay on screen but are left out of the downloaded image #}
+    <div class="col-12 col-md-3 d-flex justify-content-end justify-content-center-sm mt-2 mt-md-0 gap-3" data-html2canvas-ignore="true">
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="toggleCellData" checked onchange="toggleCellData()">
+            <label class="form-check-label small text-muted" for="toggleCellData">Show Grid Text</label>
+        </div>
+        
+        <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="toggleTradeCount" checked onchange="toggleTrades()">
+            <label class="form-check-label small text-muted" for="toggleTradeCount">Show Trade Count</label>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Layout Parent Class: layout-3col VS layout-4col -->
+<div class="row g-4 justify-content-center {{ 'layout-3col' if is_3col else 'layout-4col' }}"> 
+    {% for month_data in calendar_months_data %}
+        <!-- Dynamic Column Width: col-lg-4 VS col-lg-3 -->
+        <div class="{{ 'col-lg-4' if is_3col else 'col-lg-3' }}"> 
+            <div class="calendar-month h-100 d-flex flex-column">
+
+                <div class="calendar-header mb-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold" style="font-size: 1.2rem;">{{ month_data.name }}</span>
+
+                    <div class="d-flex flex-column align-items-end">
+                        <span class="fw-bold {{ 'text-success' if month_data.pnl > 0 else 'text-danger' if month_data.pnl < 0 else 'text-muted' }}">
+                            {{ "${:,.0f}".format(month_data.pnl) }}
+                        </span>
+                        <small class="text-muted trade-label" style="font-size: 0.85rem;">
+                            {{ month_data.count }} trades
+                        </small>
+                    </div>
+                </div>
+                
+                <div class="calendar-grid-7 mb-1">
+                    {% for day in ['SUN', 'MON', 'TUE', 'WED', 'THR', 'FRI', 'SAT'] %}
+                        <div class="day-of-week">{{ day }}</div>
+                    {% endfor %}
+                </div>
+                
+                {% for week_info in month_data.weeks %}{% set week_num = loop.index %}
+                    <div class="calendar-grid-7">
+                        {% for day_date in week_info.days %}
+                            
+                            {# Check if this is the 7th iteration (Saturday) #}
+                            {% if loop.index == 7 %}
+                                <div class="day-cell weekly-total-cell">
+                                    {# Absolute top-left day number #}
+                                    <span class="day-number text-muted" style="font-size: 0.7rem; opacity: 0.6;">
+                                        {{ day_date.day if day_date.day != 0 else '' }}
+                                    </span>
+
+                                    {# Row 1: Week Label (flows below top-left day number) #}
+                                    <div class="week-label text-muted text-center w-100" style="font-style: italic;">
+                                        Week {{ week_num }}
+                                    </div>
+
+                                    {# Row 2: Weekly PnL #}
+                                    <div class="day-pnl fw-bold {{ 'text-success' if week_info.weekly_pnl > 0 else 'text-danger' if week_info.weekly_pnl < 0 else 'text-muted' }}">
+                                        {{ "${:,.0f}".format(week_info.weekly_pnl) }}
+                                    </div>
+
+                                    {# Row 3: Weekly Trade Count #}
+                                    <div class="day-count trade-label text-muted" style="font-size: 0.7rem;">
+                                        {{ week_info.weekly_count }} Trades
+                                    </div>
+                                </div>
+
+                        {% else %}
+                            {% if day_date.day != 0 %}
+                                {% set date_str = day_date.strftime('%Y-%m-%d') %}
+                                
+                                {# Only show trades if date is in range AND belongs to this specific month card #}
+                                {% if day_date >= start_date_obj and day_date <= end_date_obj and day_date.strftime('%B %Y') == month_data.name %}
+                                    {% set stats = daily_stats.get(date_str, {'pnl': 0.0, 'count': 0}) %}
+
+                                    <div class="day-cell {% if stats.count > 0 %}{{ 'bg-success text-white' if stats.pnl > 0 else 'bg-danger text-white' if stats.pnl < 0 }}{% endif %}">
+                                        <span class="day-number {{ 'text-white' if stats.count > 0 and stats.pnl != 0 else 'text-muted' }} small">
+                                            {{ day_date.day }}
+                                        </span>
+
+                                        {% if stats.count > 0 %}
+                                            <a href="{{ url_for('reports_daily_detail', trade_date=date_str, quick_filter=quick_filter) }}" class="text-decoration-none">
+                                                <div class="day-pnl fw-bold {{ 'text-white' if stats.pnl != 0 else 'text-muted' }}">
+                                                    {{ "${:,.0f}".format(stats.pnl) }}
+                                                </div>
+                                                <div class="day-count trade-label {{ 'text-white' if stats.pnl != 0 else 'text-secondary' }}">
+                                                    {{ stats.count }} Trades
+                                                </div>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <div class="day-cell blank-day">
+                                        <span class="day-number text-muted" style="opacity: 0.5;">{{ day_date.day }}</span>
+                                    </div>
+                                {% endif %}
+                            {% else %}
+                                <div class="day-cell blank-day"></div>
+                            {% endif %}
+                        {% endif %}
+
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+</div>{# /calendar-capture #}
+
+{# Download image / PDF buttons below the calendars, never in the picture.
+   Nothing here is marked for Share view, so that toggle is left off. #}
+{% if calendar_months_data %}
+{% set share_capture_id = "calendar-capture" %}
+{% set share_file_name = "calendar-" ~ start_date ~ "-to-" ~ end_date %}
+{% set share_show_toggle = false %}
+<div class="mt-4">
+{% include "reports/_share_toolbar.html" %}
+</div>
+{% endif %}
+
+<script>
+    function toggleTrades() {
+        const isTradeChecked = document.getElementById('toggleTradeCount').checked;
+        
+        const monthLabels = document.querySelectorAll('.calendar-header .trade-label');
+        monthLabels.forEach(label => {
+            label.style.display = isTradeChecked ? 'block' : 'none';
+        });
+
+        const isGridDataChecked = document.getElementById('toggleCellData') ? document.getElementById('toggleCellData').checked : true;
+        const gridLabels = document.querySelectorAll('.calendar-grid-7 .trade-label');
+        gridLabels.forEach(label => {
+            label.style.display = (isTradeChecked && isGridDataChecked) ? 'block' : 'none';
+        });
+    }
+
+    function toggleCellData() {
+        const isChecked = document.getElementById('toggleCellData').checked;
+        
+        const gridTextElements = document.querySelectorAll('.calendar-grid-7 .day-pnl, .calendar-grid-7 .week-label');
+        
+        gridTextElements.forEach(el => {
+            el.style.visibility = isChecked ? 'visible' : 'hidden';
+        });
+
+        toggleTrades();
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        toggleCellData();
+    });
+</script>
+
+{% endblock %}

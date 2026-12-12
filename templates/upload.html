@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{# This empty block removes the filter bar specifically for this page #}
+{% block filter_bar %}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('trading_accounts') }}">Trading Accounts</a></li>
+                <li class="breadcrumb-item active">Import Trades</li>
+            </ol>
+        </nav>
+        <h2>Upload: <span class="text-primary">Accounts</span></h2>
+    </div>
+    <a href="{{ url_for('trading_accounts') }}" class="btn btn-warning shadow-sm">← Back To Previous Page</a>
+</div>
+
+<hr class="mb-4">
+
+<div style="max-width: 600px; margin: 40px auto; padding: 20px; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+    <div style="text-align: center; margin-bottom: 30px;">
+        <h2 style="color: #333; margin-bottom: 10px;">Import Trades</h2>
+        <p style="color: #666;">Target Portfolio: <strong style="color: #28a745;">{{ account_name }}</strong></p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 20px;">
+        <div style="border: 2px dashed #ccc; padding: 30px; border-radius: 8px; text-align: center; background: #fafafa;">
+            <input type="file" name="file" accept=".csv" required id="csvFile" style="margin-bottom: 10px;">
+            <p style="font-size: 0.85rem; color: #888;">Supported format: Broker CSV (Standard Header)</p>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <a href="{{ url_for('trading_accounts') }}" style="flex: 1; padding: 12px; text-align: center; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; text-decoration: none; color: #333; font-weight: 500;">Cancel</a>
+            <button type="submit" style="flex: 2; padding: 12px; background: #28a745; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1rem;">
+                Analyze & Save Trades
+            </button>
+        </div>
+    </form>
+
+    <hr style="margin: 30px 0; border: 0; border-top: 1px solid #eee;">
+
+{# Broker download guides. Each panel says where to get the CSV the import reads.
+   Upload files exactly as downloaded: the import expects each broker's own layout. #}
+{% macro header_chips(headers) %}
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;">
+    {% for header in headers %}
+        <span style="font-family: monospace; font-size: 0.75rem; background: #e9ecef; padding: 4px 8px; border-radius: 3px; color: #2c3e50; border: 1px solid #dee2e6; white-space: nowrap;">{{ header }}</span>
+    {% endfor %}
+</div>
+{% endmacro %}
+
+<p style="font-size: 0.8rem; color: #666; margin-bottom: 10px;">
+    <strong>Before you download:</strong> start the date range the day after your last import.
+    The app doesn't skip trades it already has, so overlapping dates add them twice.
+    Upload the file exactly as downloaded, without opening and re-saving it in Excel.
+</p>
+<p style="font-size: 0.8rem; color: #666; margin-bottom: 10px;">
+    <strong>Tip:</strong> create a separate account in this app for each real broker account.
+    Each upload goes into one app account, so keeping them one-to-one keeps your reports per account accurate.
+</p>
+
+<div class="accordion" id="brokerInstructions" style="border: 2px solid #28a745; border-radius: 4px;">
+
+    <div class="accordion-item border-0">
+        <h2 class="accordion-header" id="headingFidelity">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFidelity" aria-expanded="false" aria-controls="collapseFidelity">
+                <h6 style="margin: 0; font-size: 0.95rem;">📊 Fidelity CSV Guide</h6>
+            </button>
+        </h2>
+        <div id="collapseFidelity" class="accordion-collapse collapse" aria-labelledby="headingFidelity" data-bs-parent="#brokerInstructions">
+            <div class="accordion-body" style="background: #fdfdfe; font-size: 0.8rem; color: #555;">
+                <ol style="padding-left: 20px; margin-bottom: 10px;">
+                    <li>Open <strong>Fidelity Trader+</strong> and go to <strong>Activity</strong>.</li>
+                    <li>Select the account(s) that match this app account. Every row in the file goes into the account shown above.</li>
+                    <li>Select the date range.</li>
+                    <li>Click <strong>Export CSV</strong>.</li>
+                </ol>
+                <p style="margin-bottom: 6px;">Main columns it reads:</p>
+                {{ header_chips(['Run Date', 'Action', 'Symbol', 'Price', 'Quantity', 'Commission', 'Fees', 'Amount']) }}
+                <p style="margin-bottom: 0;">Options are recognized from the symbol (for example <em>-AAPL260320C200</em>).</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item border-top border-light">
+        <h2 class="accordion-header" id="headingSchwab">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSchwab" aria-expanded="false" aria-controls="collapseSchwab">
+                <h6 style="margin: 0; font-size: 0.95rem;">📊 Schwab CSV Guide</h6>
+            </button>
+        </h2>
+        <div id="collapseSchwab" class="accordion-collapse collapse" aria-labelledby="headingSchwab" data-bs-parent="#brokerInstructions">
+            <div class="accordion-body" style="background: #fdfdfe; font-size: 0.8rem; color: #555;">
+                <ol style="padding-left: 20px; margin-bottom: 10px;">
+                    <li>Use the Schwab <strong>web site</strong> (schwab.com), not thinkorswim.</li>
+                    <li>Go to <strong>Accounts &gt; Transaction History</strong>.</li>
+                    <li>Select the account and the date range, then click <strong>Search</strong>.</li>
+                    <li>Click <strong>Export</strong> and save the CSV.</li>
+                    <li>Schwab limits each export to about 1,500 rows. If the file comes out empty, use a shorter date range.</li>
+                </ol>
+                <p style="margin-bottom: 6px;">Main columns it reads:</p>
+                {{ header_chips(['Date', 'Action', 'Symbol', 'Description', 'Quantity', 'Price', 'Fees & Comm', 'Amount']) }}
+                <p style="margin-bottom: 0;">Options are recognized from the symbol (for example <em>ALB 02/06/2026 142.00 P</em>).</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item border-top border-light">
+        <h2 class="accordion-header" id="headingTasty">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTasty" aria-expanded="false" aria-controls="collapseTasty">
+                <h6 style="margin: 0; font-size: 0.95rem;">📊 tastytrade CSV Guide</h6>
+            </button>
+        </h2>
+        <div id="collapseTasty" class="accordion-collapse collapse" aria-labelledby="headingTasty" data-bs-parent="#brokerInstructions">
+            <div class="accordion-body" style="background: #fdfdfe; font-size: 0.8rem; color: #555;">
+                <ol style="padding-left: 20px; margin-bottom: 10px;">
+                    <li>Log in to tastytrade and go to <strong>Trading &gt; Activity</strong>.</li>
+                    <li>Open the <strong>Transactions</strong> tab and select the date range.</li>
+                    <li>Click <strong>Download</strong>.</li>
+                </ol>
+                <p style="margin-bottom: 6px;"><strong>Use the Transactions tab, not the orders list.</strong> The orders file (named like <em>tastytrade_activity_….csv</em>) has no Action, fee or total columns and won't import. Main columns it reads:</p>
+                {{ header_chips(['Date', 'Sub Type', 'Action', 'Symbol', 'Instrument Type', 'Description', 'Quantity', 'Average Price', 'Commissions', 'Fees', 'Underlying Symbol', 'Expiration Date', 'Strike Price', 'Call or Put', 'Total']) }}
+                <p style="margin-bottom: 0;">Stocks/ETFs, options, futures, dividends and assignments are all read from this one file. Cash rows (deposits, transfers) are skipped.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item border-top border-light">
+        <h2 class="accordion-header" id="headingETrade">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseETrade" aria-expanded="false" aria-controls="collapseETrade">
+                <h6 style="margin: 0; font-size: 0.95rem;">📊 E*Trade CSV Guide</h6>
+            </button>
+        </h2>
+        <div id="collapseETrade" class="accordion-collapse collapse" aria-labelledby="headingETrade" data-bs-parent="#brokerInstructions">
+            <div class="accordion-body" style="background: #fdfdfe; font-size: 0.8rem; color: #555;">
+                <p style="margin-bottom: 6px;">The import expects E*Trade's transaction export with one summary line above the column headers. Main columns it reads:</p>
+                {{ header_chips(['Date', 'Type', 'U/L Symbol', 'Description', 'Qty', 'Price', 'Est. Comm', 'Est. Fee', 'Est. Amount']) }}
+                <p style="margin-bottom: 0;">Options are recognized from the description (for example <em>AAPL Mar 20 '26 $200 Call</em>).</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</div>
+{% endblock %}

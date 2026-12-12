@@ -1,0 +1,82 @@
+{# Top 5 Strategies / Top 5 Symbols / Bottom 5 Symbols cards for the recap pages.
+   Set before including:
+     recap_period_label - text after each card title, e.g. " (2026)" (optional)
+     recap_period_word  - "month" or "year", used in the no-losers message
+   The whole section is hidden in Share view (data-share-hide). #}
+{% from "reports/_macros.html" import money, pnl_class %}
+<!-- METRIC BREAKDOWN BREAKOUT TABLES -->
+<div data-share-hide class="custom-card-container">
+    <div class="row g-4">
+        <!-- TOP 5 STRATEGIES -->
+        <div class="col-12 col-lg-4">
+            <div class="card h-100 shadow-sm border-primary">
+                <div class="card-header bg-primary text-white py-2 fw-bold small text-uppercase">
+                    🏆 Top 5 Strategies{{ recap_period_label|default("") }}
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        {% for name, data in top_strategies %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="small fw-bold text-secondary">{{ name }}</span>
+                            <span class="h6 mb-0 fw-bold {{ pnl_class(data.pnl) }}">{{ money(data.pnl) }}</span>
+                        </li>
+                        {% else %}
+                        <li class="list-group-item d-flex justify-content-center align-items-center py-4">
+                            <span class="text-muted small">No strategy data logged</span>
+                        </li>
+                        {% endfor %}
+                        <p></p>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOP 5 SYMBOLS -->
+        <div class="col-12 col-lg-4">
+            <div class="card h-100 shadow-sm border-success">
+                <div class="card-header bg-success text-white py-2 fw-bold small">
+                    🟢 Top 5 Symbols{{ recap_period_label|default("") }}
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        {% for sym, data in top_symbols %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="small fw-bold text-secondary">{{ sym }}</span>
+                            <span class="h6 mb-0 fw-bold {{ pnl_class(data.pnl) }}">{{ money(data.pnl) }}</span>
+                        </li>
+                        {% else %}
+                        <li class="list-group-item d-flex justify-content-center align-items-center py-4">
+                            <span class="text-muted small">No profitable tickers logged</span>
+                        </li>
+                        {% endfor %}
+                        <p></p>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM 5 SYMBOLS -->
+        <div class="col-12 col-lg-4">
+            <div class="card h-100 shadow-sm border-danger">
+                <div class="card-header bg-danger text-white py-2 fw-bold small">
+                    🔴 Bottom 5 Symbols{{ recap_period_label|default("") }}
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        {% for sym, data in bottom_symbols %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="small fw-bold text-secondary">{{ sym }}</span>
+                            <span class="h6 mb-0 fw-bold {{ pnl_class(data.pnl) }}">{{ money(data.pnl) }}</span>
+                        </li>
+                        {% else %}
+                        <li class="list-group-item d-flex justify-content-center align-items-center py-4">
+                            <span class="text-success-bold small fw-bold">Zero losing symbols this {{ recap_period_word|default("period") }}! 🎉</span>
+                        </li>
+                        {% endfor %}
+                        <p></p>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

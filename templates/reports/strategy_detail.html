@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Strategy Detail: {{ strategy_name }}{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+    <div class="d-flex flex-column align-items-center">
+        <h1 class="h2 fw-bold mb-0">🎯 Strategy Detail: <span class="text-primary">{{ strategy_name }}</span></h1>
+        <p class="text-muted small mb-0">{{ start_date }} to {{ end_date }}</p>
+    </div>
+
+    <div>
+        <a href="{{ url_for('reports_strategy', 
+                            start_date=start_date, 
+                            end_date=end_date,
+                            quick_filter=quick_filter) }}" 
+            class="btn btn-warning shadow-sm">
+            ← Back to Summary
+        </a>
+    </div>
+</div>
+
+<div class="mb-3 text-center">
+    <div class="btn-group" role="group">
+        {# Build dictionaries from request.args to ensure we can modify them #}
+        {% set args_daily = dict(request.args) %}
+        {% set _ = args_daily.update({'period': 'daily'}) %}
+        
+        {% set args_weekly = dict(request.args) %}
+        {% set _ = args_weekly.update({'period': 'weekly'}) %}
+
+        <a href="{{ url_for('strategy_detail', strategy_name=strategy_name, **args_daily) }}" 
+           class="btn btn-sm {% if request.args.get('period', 'daily') == 'daily' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+           Daily
+        </a>
+        <a href="{{ url_for('strategy_detail', strategy_name=strategy_name, **args_weekly) }}" 
+           class="btn btn-sm {% if request.args.get('period') == 'weekly' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+           Weekly
+        </a>
+    </div>
+</div>
+
+{% include "reports/_stats_grid.html" %}
+
+{% include "reports/_trade_table.html" %}
+
+{% if pagination %}
+    <div class="d-flex justify-content-center align-items-center gap-3 mb-4">
+        {# Previous Button #}
+        {% if pagination.has_prev %}
+            <a href="{{ url_for('strategy_detail', 
+                                strategy_name=strategy_name, 
+                                page=pagination.prev_num, 
+                                start_date=start_date, 
+                                end_date=end_date,
+                                quick_filter=quick_filter, 
+                                metric=chart_metric) }}" 
+               class="btn btn-primary btn-sm">&laquo; Previous</a>
+        {% else %}
+            <span class="btn btn-sm btn-light disabled">&laquo; Previous</span>
+        {% endif %}
+
+        <span class="fw-bold">Page {{ pagination.page }} of {{ pagination.pages }}</span>              
+
+        {# Next Button #}
+        {% if pagination.has_next %}
+            <a href="{{ url_for('strategy_detail', 
+                                strategy_name=strategy_name, 
+                                page=pagination.next_num, 
+                                start_date=start_date, 
+                                end_date=end_date,
+                                quick_filter=quick_filter, 
+                                metric=chart_metric) }}" 
+               class="btn btn-primary btn-sm">Next &raquo;</a>
+        {% else %}
+            <span class="btn btn-sm btn-light disabled">Next &raquo;</span>
+        {% endif %}
+    </div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Helper to evaluate theme state on document.body
+        function checkIsDark() {
+            return document.body.getAttribute('data-theme') === 'dark';
+        }
+
+        // Returns color palette based on theme state
+        function getThemePalette(isDark) {
+            return {
+                textColor: isDark ? '#e6edf3' : '#212529',
+                gridColor: isDark ? '#444444' : '#e0e0e0',
+                tooltipBg: isDark ? '#161b22' : '#333333',
+                tooltipText: isDark ? '#e6edf3' : '#ffffff'
+            };
+        }
+
+        const initialPalette = getThemePalette(checkIsDark());
+
+        // 1. Daily Bar Chart
+        const barCanvas = document.getElementById('interactiveDailyBarCanvas');
+        let dailyBarChart = null;
+
+        if (barCanvas) {
+            dailyBarChart = new Chart(barCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: {{ daily_labels_json | safe }},
+                    datasets: [{
+                        label: 'Net PnL',
+                        data: {{ daily_values_json | safe }},
+                        backgroundColor: (ctx) => ctx.raw >= 0 ? '#198754' : '#dc3545',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: {
+                            display: true,
+                            text: '{{ chart_title }}',
+                            color: initialPalette.textColor,
+                            font: { size: 16, weight: 'bold' }
+                        },
+                        tooltip: {
+                            backgroundColor: initialPalette.tooltipBg,
+                            titleColor: initialPalette.tooltipText,
+                            bodyColor: initialPalette.tooltipText,
+                            borderColor: '#444444',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: (ctx) => ' PnL: $' + ctx.parsed.y.toLocaleString()
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            ticks: { color: initialPalette.textColor } 
+                        },
+                        y: { 
+                            grid: { color: initialPalette.gridColor },
+                            ticks: { 
+                                color: initialPalette.textColor, 
+                                callback: (v) => '$' + v.toLocaleString() 
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Equity Curve Chart
+        const equityCanvas = document.getElementById('interactiveEquityCanvas');
+        let equityCurveChart = null;
+
+        if (equityCanvas) {
+            equityCurveChart = new Chart(equityCanvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: {{ equity_labels_json | safe }},
+                    datasets: [{
+                        label: 'Cumulative PnL',
+                        data: {{ equity_values_json | safe }},
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: { 
+                            display: true, 
+                            text: 'Equity Curve Chart', 
+                            color: initialPalette.textColor,
+                            font: { size: 16, weight: 'bold' }
+                        },
+                        tooltip: {
+                            backgroundColor: initialPalette.tooltipBg,
+                            titleColor: initialPalette.tooltipText,
+                            bodyColor: initialPalette.tooltipText,
+                            borderColor: '#444444',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: (ctx) => ' PnL: $' + ctx.parsed.y.toLocaleString()
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            ticks: { color: initialPalette.textColor } 
+                        },
+                        y: { 
+                            grid: { color: initialPalette.gridColor },
+                            ticks: { 
+                                color: initialPalette.textColor, 
+                                callback: (v) => '$' + v.toLocaleString() 
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Dynamic Theme Updater for both charts
+        function updateChartTheme() {
+            const isDark = checkIsDark();
+            const palette = getThemePalette(isDark);
+
+            const charts = [dailyBarChart, equityCurveChart].filter(Boolean);
+
+            charts.forEach(chart => {
+                chart.options.plugins.title.color = palette.textColor;
+                chart.options.plugins.tooltip.backgroundColor = palette.tooltipBg;
+                chart.options.plugins.tooltip.titleColor = palette.tooltipText;
+                chart.options.plugins.tooltip.bodyColor = palette.tooltipText;
+
+                chart.options.scales.x.ticks.color = palette.textColor;
+                chart.options.scales.y.ticks.color = palette.textColor;
+                chart.options.scales.y.grid.color = palette.gridColor;
+
+                chart.update();
+            });
+        }
+
+        // Live Observer on document.body[data-theme]
+        const themeObserver = new MutationObserver(updateChartTheme);
+        themeObserver.observe(document.body, { 
+            attributes: true, 
+            attributeFilter: ['data-theme'] 
+        });
+    });
+</script>
+{% endblock %}

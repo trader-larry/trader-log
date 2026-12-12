@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Annual Recap - Public Share{% endblock %}
+
+{% block content %}
+{% from "reports/_macros.html" import money, pnl_class %}
+{# Everything inside recap-capture goes into the Download image / PDF file. #}
+<div id="recap-capture">
+<!-- SCREENSHOT OPTIMIZED HEADER & FILTER BAR -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 bg-light p-3 rounded border custom-card-container gap-3">
+    <div class="d-flex flex-wrap align-items-baseline">
+        <h2 class="m-0 text-nowrap">📊 Annual Performance Recap ({{ selected_year }})</h2>
+        {% include "reports/_active_accounts.html" %}
+    </div>
+    
+    <!-- Navigation Dropdowns & Filter Toggles -->
+    <form method="GET" action="{{ url_for('reports_annual_recap') }}" class="d-flex align-items-center gap-2 d-print-none">
+        <select name="year" class="form-select form-select-sm" style="width: 100px; flex-shrink: 0;" onchange="this.form.submit()">
+            {% for yr in available_years %}
+                <option value="{{ yr }}" {% if yr == selected_year %}selected{% endif %}>{{ yr }}</option>
+            {% endfor %}
+        </select>
+
+        {# Keep the Symbol / Strategy choices from the filter bar when changing the period #}
+        {% if current_underlying and current_underlying != 'ALL' %}
+            {% for u in current_underlying %}<input type="hidden" name="underlying_filter" value="{{ u }}">{% endfor %}
+        {% endif %}
+        {% if current_strategy and current_strategy != 'ALL' %}
+            {% for st in current_strategy %}<input type="hidden" name="strategy_filter" value="{{ st }}">{% endfor %}
+        {% endif %}
+    </form>
+</div>
+
+<!-- STREAMLINED INDIVIDUAL METRIC CARDS -->
+<div class="custom-card-container mb-4">
+    {# Trading results only: dividends are left out of both recap pages #}
+    {% set total_realized_pnl = total_net_pnl|default(0)|float %}
+
+    <div class="row g-3">
+        <!-- Gross PnL -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Gross Profit</span>
+                    <span class="h4 mb-0 {{ pnl_class(total_gross_pnl) }}">{{ money(total_gross_pnl) }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Transaction Costs -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Costs &amp; Fees</span>
+                    <span class="h4 mb-0 text-danger-bold">-${{ "{:,.2f}".format(total_costs|default(0)|float) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Net Realized PnL (excluding dividends so it isn't double-counted in Total Net Income) -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Net Realized PnL</span>
+                    <span class="h4 mb-0 fw-bold {% if total_realized_pnl >= 0 %}text-success-bold{% else %}text-danger-bold{% endif %}">
+                        {{ money(total_realized_pnl) }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Average PnL / Day -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Avg PnL / Day</span>
+                    <span class="h4 mb-0 fw-bold {% if avg_pnl_per_day|float >= 0 %}text-success-bold{% else %}text-danger-bold{% endif %}">
+                        {{ money(avg_pnl_per_day|default(0)|float) }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Risk Reward Multiple -->
+        <!-- <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Avg Risk:Reward</span>
+                    <span class="h4 mb-0 text-primary fw-bold">1:{{ "%.2f"|format(r_multiple|default(0)|float) }}</span>
+                </div>
+            </div>
+        </div> -->
+
+        <!-- Green Days: winning days out of days with closed trades -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Green Days</span>
+                    {% if trading_days %}
+                    <span class="h4 mb-0 fw-bold text-success-bold">{{ green_days_label }}</span>
+                    <span class="small text-muted d-block">{{ green_days }} of {{ trading_days }} days</span>
+                    {% else %}
+                    <span class="h4 mb-0 text-muted">N/A</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Best Month -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Best Month</span>
+                    {% if best_month %}
+                    <span class="h4 mb-0 fw-bold {{ pnl_class(best_month.pnl) }}">{{ money(best_month.pnl) }}</span>
+                    <span class="small text-muted d-block">{{ best_month.name }}</span>
+                    {% else %}
+                    <span class="h4 mb-0 text-muted">N/A</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SIDE-BY-SIDE VISUAL GRID LAYOUT -->
+<div class="custom-card-container">
+    <div class="row g-2 pt-2">
+        <!-- LEFT SIDE: ANNUAL EQUITY CURVE CHART -->
+        <div class="col-12 col-xl-6">
+            <div class="custom-card-container h-100 d-flex flex-column card shadow-sm p-3">
+                <div class="card-header bg-transparent border-0 pt-2 pb-1 fw-bold text-muted text-uppercase small">
+                    📈 Annual Cumulative Equity Curve ({{ selected_year }})
+                </div>
+                <div style="position: relative; height: 400px; width: 100%;">
+                    <canvas id="annualRecapLineCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDE: 12-CELL ANNUAL MONTHLY HEATMAP CALENDAR -->
+        <div class="col-12 col-xl-6">
+            <div class="custom-card-container h-100 d-flex flex-column card shadow-sm">
+                <div class="card-header border-0 pt-3 pb-2 d-flex justify-content-between align-items-center bg-transparent">
+                    <span class="fw-bold text-muted text-uppercase small">📅 Monthly Performance Breakdown ({{ selected_year }})</span>
+                    <span class="badge {% if total_net_pnl >= 0 %}bg-success{% else %}bg-danger{% endif %} px-2 py-1 font-monospace d-none d-md-block">
+                        {{ "${:,.0f}".format(total_net_pnl) }}
+                    </span>
+                </div>
+                <div class="card-body p-3 d-flex flex-column justify-content-center">
+                    <!-- 12 Cell Year Grid (3 columns x 4 rows or 4 columns x 3 rows) -->
+                    <div class="row g-1">
+                        {% for month_num, m_data in monthly_breakdown.items() %}
+                            <div class="col-4">
+                                <div class="border rounded p-3 d-flex flex-column justify-content-between text-center shadow-sm 
+                                    {% if m_data.count > 0 %}
+                                        {{ 'bg-success text-white border-success' if m_data.pnl > 0 else 'bg-danger text-white border-danger' if m_data.pnl < 0 else 'bg-light text-dark' }}
+                                    {% else %}
+                                        bg-white text-dark border-secondary-subtle opacity-75
+                                    {% endif %}"
+                                    style="min-height: 50px;">
+                                    <div class="fw-bold text-uppercase" style="font-size: 0.8rem;">
+                                        {{ m_data.name }}
+                                    </div>
+                                    <div class="my-auto fw-bold" style="font-size: 1.05rem;">
+                                        {% if m_data.count > 0 %}
+                                            {{ "${:,.0f}".format(m_data.pnl) }}
+                                        {% else %}
+                                            <span class="text-muted small fw-normal">No trades</span>
+                                        {% endif %}
+                                    </div>
+                                    <!-- <div style="font-size: 0.65rem;" class="{% if m_data.pnl > 0 or m_data.pnl < 0 %}text-white-50{% else %}text-muted{% endif %}">
+                                        {{ m_data.count }} trade{% if m_data.count != 1 %}s{% endif %}
+                                    </div> -->
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- INCLUDED STATS GRID -->
+<div class="custom-card-container mb-4">
+    {# Share view toggle goes at the bottom of the page instead, out of screenshots #}
+    {% set share_toolbar_external = true %}
+    {% include "reports/_stats_grid.html" %}
+</div>
+
+{% set recap_period_label = " (" ~ selected_year ~ ")" %}
+{% set recap_period_word = "year" %}
+<div class="mt-4">
+{% include "reports/_recap_breakdown.html" %}
+</div>
+</div>{# /recap-capture #}
+
+{# Share view toggle + Download buttons: below all cards, never in the picture #}
+{% set share_capture_id = "recap-capture" %}
+{% set share_file_name = 'annual-recap-' ~ selected_year %}
+<div class="mt-4">
+{% include "reports/_share_toolbar.html" %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{# Shared equity chart: green above $0, red below. See static/js/equity_chart.js #}
+<script src="{{ url_for('static', filename='js/equity_chart.js') }}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        renderEquityChart('annualRecapLineCanvas', {{ chart_labels_json | safe }}, {{ chart_values_json | safe }}, {
+            tension: 0.3,
+            xLabel: 'year-month',
+            xMaxTicks: 12,
+            xRotation: 60
+        });
+    });
+</script>
+{% endblock %}

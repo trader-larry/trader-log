@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Trader-Log{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>   
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>    
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+    <script>
+        /* Remember whether the sidebar is folded down to icons (wide screens only). */
+        try { if (localStorage.getItem('sidebarCollapsed') === '1') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}
+    </script>
+</head>
+<body class="{{ 'has-sidebar' if current_user.is_authenticated }}">
+
+    {% if current_user.is_authenticated %}
+    {# Small screens: a slim top bar with a menu button that slides the sidebar in. #}
+    <div class="app-topbar d-lg-none d-print-none" data-html2canvas-ignore="true">
+        <button class="btn btn-outline-secondary sidebar-toggle" type="button"
+                data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open menu">
+            <i class="fas fa-bars"></i>
+        </button>
+        <span class="app-brand">Trader-Log</span>
+    </div>
+
+    {# Main navigation. On wide screens it is always showing on the left;
+       on small screens it slides in from the menu button above. #}
+    <aside id="appSidebar" class="app-sidebar offcanvas-lg offcanvas-start d-print-none"
+           tabindex="-1" aria-label="Main menu" data-html2canvas-ignore="true">
+        <div class="app-sidebar-head">
+            <a href="{{ url_for('dashboard') }}" class="app-brand text-decoration-none">
+                <i class="fas fa-chart-line me-2"></i><span class="side-label">Trader-Log</span>
+            </a>
+            <button type="button" id="sidebarCollapseBtn" class="btn btn-sm btn-outline-secondary d-none d-lg-inline-block"
+                    title="Show icons only" aria-label="Show icons only" aria-pressed="false">
+                <i class="fas fa-angles-left"></i>
+            </button>
+            <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas"
+                    data-bs-target="#appSidebar" aria-label="Close menu"></button>
+        </div>
+
+        <nav class="app-sidebar-nav">
+            {# Icon colors match the Sitemap page: blue for the main pages,
+               green for reports, yellow for dividends, grey for accounts. #}
+            {% set main_links = [
+                ('dashboard', 'Dashboard', 'fa-tachometer-alt'),
+                ('reports_overview', 'Overview', 'fa-chart-line'),
+                ('reports_calendar', 'Calendar', 'fa-calendar-alt')
+            ] %}
+            {% for endpoint, label, icon in main_links %}
+            <a href="{{ url_for(endpoint) }}" class="side-link {{ 'active' if request.endpoint == endpoint }}" title="{{ label }}">
+                <i class="fas {{ icon }} fa-fw text-primary"></i> <span class="side-label">{{ label }}</span>
+            </a>
+            {% endfor %}
+
+            {# Define reports with their specific icons #}
+            {% set report_details = [
+                ('reports_open_positions', 'Open Positions', 'fa-door-open', 'text-success'),
+                ('reports_daily', 'Daily', 'fa-calendar-day', 'text-success'),
+                ('reports_weekly', 'Weekly', 'fa-calendar-week', 'text-success'),
+                ('reports_monthly', 'Monthly', 'fa-calendar-check', 'text-success'),
+                ('reports_monthly_recap', 'Monthly Recap', 'fa-calendar-check', 'text-success'),
+                ('reports_yearly', 'Yearly', 'fa-calendar', 'text-success'),
+                ('reports_annual_recap', 'Annual Recap', 'fa-calendar', 'text-success'),
+                ('reports_symbol', 'Symbol', 'fa-tags', 'text-success'),
+                ('reports_strategy', 'Strategy', 'fa-chess-knight', 'text-success'),
+                ('reports_tag', 'Tag', 'fa-hashtag', 'text-success'),
+                ('reports_dividend', 'Dividend', 'fa-hand-holding-usd', 'text-warning')
+            ] %}
+            <button class="side-link side-group-toggle" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#sideReports" aria-expanded="true" aria-controls="sideReports">
+                <i class="fas fa-chart-bar fa-fw text-success"></i> <span class="side-label">Reports</span>
+                <i class="fas fa-chevron-down ms-auto side-chevron"></i>
+            </button>
+            <div class="collapse show" id="sideReports">
+                {% for endpoint, label, icon, color in report_details %}
+                <a href="{{ url_for(endpoint) }}" class="side-link side-sublink {{ 'active' if request.endpoint == endpoint }}" title="{{ label }} Report">
+                    <i class="fas {{ icon }} fa-fw {{ color }}"></i> <span class="side-label">{{ label }}</span>
+                </a>
+                {% endfor %}
+            </div>
+
+            <a href="{{ url_for('trading_accounts') }}" class="side-link {{ 'active' if request.endpoint == 'trading_accounts' }}" title="Accounts/Upload">
+                <i class="fas fa-university fa-fw text-secondary"></i> <span class="side-label">Accounts/Upload</span>
+            </a>
+        </nav>
+
+        <div class="app-sidebar-foot">
+            <div class="account-section">
+                <span class="account-label text-muted small fw-bold d-block mb-1">ACTIVE ACCOUNT</span>
+
+                {% set selected_list = [] %}
+                {% if active_account is iterable and active_account is not string %}
+                    {% set selected_list = active_account %}
+                {% elif active_account and active_account != 'ALL' %}
+                    {% set selected_list = active_account.split(',') %}
+                {% endif %}
+                {% set is_all_selected = (active_account == 'ALL') or ('ALL' in selected_list) %}
+
+                <div class="dropup" id="activeAccountDropdownWrapper">
+                    <button class="btn btn-sm btn-outline-dark dropdown-toggle text-start w-100"
+                            type="button"
+                            id="activeAccountDropdown"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="outside"
+                            data-bs-popper-config='{"strategy":"fixed"}'
+                            aria-expanded="false"
+                            title="Active account"
+                            style="font-weight: bold;">
+                        <i class="fas fa-wallet side-acct-icon"></i>
+                        <span id="activeAccountLabel">
+                            {% if is_all_selected or selected_list|length == 0 %}
+                                All Accounts
+                            {% elif selected_list|length == 1 %}
+                                {{ selected_list[0] }}
+                            {% else %}
+                                {{ selected_list|length }} Selected
+                            {% endif %}
+                        </span>
+                    </button>
+
+                    <ul class="dropdown-menu p-3 shadow-sm"
+                        aria-labelledby="activeAccountDropdown"
+                        style="min-width: 220px; max-height: 300px; overflow-y: auto;">
+                        <li>
+                            <div class="form-check">
+                                <input class="form-check-input"
+                                    type="checkbox"
+                                    value="ALL"
+                                    id="acc_all"
+                                    {% if is_all_selected %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="acc_all">All Accounts</label>
+                            </div>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+
+                        {% for acc in all_accounts %}
+                            {% set acc_name = acc.name if acc.name is defined else acc %}
+                            {% if acc_name != 'ALL' %}
+                                {% set is_checked = is_all_selected or (acc_name in selected_list) %}
+                                <li>
+                                    <div class="form-check">
+                                        <input class="form-check-input active-acc-cb"
+                                            type="checkbox"
+                                            value="{{ acc_name }}"
+                                            id="acc_{{ loop.index }}"
+                                            {% if is_checked %}checked{% endif %}>
+                                        <label class="form-check-label" for="acc_{{ loop.index }}">{{ acc_name }}</label>
+                                    </div>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        <li><hr class="dropdown-divider"></li>
+                        <li class="d-grid">
+                            <button type="button" class="btn btn-primary btn-sm fw-bold" id="applyAccountsBtn">
+                                Apply Accounts
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="side-foot-buttons d-flex gap-2 mt-3">
+                <button id="theme-toggle" class="btn btn-outline-secondary btn-sm flex-fill" title="Switch light / dark">
+                    <i id="theme-icon" class="fas fa-moon"></i> <span id="theme-text" class="side-label">Dark</span>
+                </button>
+                <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-danger flex-fill" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i> <span class="side-label">Logout</span>
+                </a>
+            </div>
+        </div>
+    </aside>
+    {% endif %}
+
+    <main class="app-main">
+    <div class="container mt-4">
+
+        <div class="container mt-3">
+        {% if update_info %}
+            <div class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+                <i class="fas fa-download me-1"></i>
+                A new version ({{ update_info.version }}) is available. You have {{ update_info.current }}.
+                <a href="{{ update_info.url }}" target="_blank" rel="noopener" class="alert-link">Download it here</a>.
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endif %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+            {% endif %}
+        {% endwith %}
+        </div>
+
+        {% block filter_bar %}
+        <div class="custom-card-container">
+            <form method="GET" action="{{ request.path }}" id="reportFilterForm" 
+                class="d-flex align-items-center flex-wrap gap-3 justify-content-center"> 
+                
+                <!-- Date Range -->
+                <div class="form-group">
+                    <label class="fw-bold small d-block">Date Range:</label>
+                    <div id="reportrange" class="custom-filter-input border border rounded px-2 py-1" style="cursor: pointer; min-width: 220px;">
+                        <i class="fa fa-calendar"></i>&nbsp;
+                        <span></span> <i class="fa fa-caret-down"></i>
+                        <input type="hidden" name="start_date" id="start_date_hidden">
+                        <input type="hidden" name="end_date" id="end_date_hidden">
+                        <input type="hidden" name="quick_filter" id="quick_f_hidden">
+                    </div>
+                </div>
+
+                <!-- Symbol Dropdown -->
+                <div class="form-group">
+                    <label class="fw-bold small d-block">Symbol:</label>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle w-100 text-start" 
+                                type="button" id="symbolDropdown" data-bs-toggle="dropdown" aria-auto-close="outside" style="min-width: 140px;">
+                            {% if current_underlying and current_underlying != 'ALL' %}
+                                {{ current_underlying|length }} Selected
+                            {% else %}
+                                All Symbols
+                            {% endif %}
+                        </button>
+                        <ul class="dropdown-menu p-3" aria-labelledby="symbolDropdown" style="max-height: 300px; overflow-y: auto; min-width: 200px;">
+                            <li>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="ALL" name="underlying_filter" id="sym_all" 
+                                    {% if current_underlying == 'ALL' %}checked{% endif %}>
+                                    <label class="form-check-label fw-bold" for="sym_all">ALL Symbols</label>
+                                </div>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% for underlying in unique_underlyings %}
+                            <li>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="{{ underlying }}" name="underlying_filter" id="sym_{{ loop.index }}"
+                                    {% if current_underlying != 'ALL' and underlying in current_underlying %}checked{% endif %}>
+                                    <label class="form-check-label" for="sym_{{ loop.index }}">{{ underlying }}</label>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Strategy Dropdown -->
+                <div class="form-group">
+                    <label class="fw-bold small d-block">Strategy:</label>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle w-100 text-start" 
+                                type="button" id="strategyDropdown" data-bs-toggle="dropdown" aria-auto-close="outside" style="min-width: 140px;">
+                            {% if current_strategy and current_strategy != 'ALL' %}
+                                {{ current_strategy|length }} Selected
+                            {% else %}
+                                All Strategies
+                            {% endif %}
+                        </button>
+                        <ul class="dropdown-menu p-3" aria-labelledby="strategyDropdown" style="max-height: 300px; overflow-y: auto; min-width: 200px;">
+                            <li>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" value="ALL" name="strategy_filter" id="strat_all" 
+                                    {% if current_strategy == 'ALL' %}checked{% endif %}>
+                                    <label class="form-check-label fw-bold" for="strat_all">ALL Strategies</label>
+                                </div>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% for strategy in unique_strategies %}                          
+                                <li>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="{{ strategy }}" name="strategy_filter" id="strat_{{ loop.index }}"
+                                        {% if current_strategy != 'ALL' and strategy in current_strategy %}checked{% endif %}>
+                                        <label class="form-check-label" for="strat_{{ loop.index }}">{{ strategy }}</label>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            
+                <!-- Status Filter -->
+                {% if request.endpoint == 'dashboard' or request.endpoint == 'reports_calendar' %}
+                <div class="form-group">
+                    <label class="fw-bold small d-block">Status:</label>
+                    <select name="status_filter" class="form-select form-select-sm" onchange="this.form.submit()" style="width: 130px;">
+                        <option value="ALL" {% if current_status == 'ALL' or not current_status %}selected{% endif %}>ALL</option>
+                        <option value="Open" {% if current_status == 'Open' %}selected{% endif %}>Open</option>
+                        <option value="Closed" {% if current_status == 'Closed' %}selected{% endif %}>Closed</option>
+                        
+                        <optgroup label="Results">
+                            <option value="Win" {% if current_status == 'Win' %}selected{% endif %}>Win</option>
+                            <option value="Loss" {% if current_status == 'Loss' %}selected{% endif %}>Loss</option>
+                            <option value="BE" {% if current_status == 'BE' %}selected{% endif %}>BE</option>
+                        </optgroup>
+                    </select>
+                </div>
+                {% endif %}
+                
+                <!-- Recap pages: keep the page's own year/month when applying filters -->
+                {% if request.endpoint in ['reports_annual_recap', 'reports_monthly_recap'] %}
+                    {% if selected_year %}<input type="hidden" name="year" value="{{ selected_year }}">{% endif %}
+                    {% if selected_month %}<input type="hidden" name="month" value="{{ selected_month }}">{% endif %}
+                {% endif %}
+
+                <!-- Action Group: Apply Button + Exclude Dividends Toggle -->
+                <div class="align-self-end d-flex align-items-center gap-3">
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold px-3 shadow-sm" style="width:130px;">Apply Filter</button>
+
+                    {% if request.endpoint in ['reports_overview', 'reports_calendar', 'reports_symbol', 'reports_daily_detail', 'reports_weekly', 'weekly_report_detail', 'reports_monthly', 'monthly_report_detail', 'reports_yearly', 'reports_daily'] %}
+                    
+                    <!-- Hidden input guarantees 'y' or 'n' is ALWAYS sent in the GET query -->
+                    <input type="hidden" name="exclude_dividends" id="hidden_exclude_dividends" value="{{ 'y' if exclude_dividends else 'n' }}">
+
+                    <div class="form-check form-switch mb-0" title="Exclude Dividend & DRIP strategies from results">
+                        <input class="form-check-input" 
+                            type="checkbox" 
+                            role="switch" 
+                            id="excludeDividends" 
+                            {% if exclude_dividends %}checked{% endif %}
+                            onchange="document.getElementById('hidden_exclude_dividends').value = this.checked ? 'y' : 'n'; this.form.submit();"
+                            style="cursor: pointer;">
+                        <label class="form-check-label small fw-bold text-nowrap" for="excludeDividends" style="cursor: pointer; user-select: none;">
+                            Exclude Dividends
+                        </label>
+                    </div>
+                    {% endif %}
+                </div>
+
+            </form>
+        </div>
+        {% endblock %}
+        
+        {# A page turns on the Download image / PDF buttons with one line at its top,
+           outside any block:  {% set download_name = "daily-report" %}
+           Everything the page shows (not the menu or filter bar) goes into the file;
+           mark anything to leave out with data-html2canvas-ignore="true". #}
+        {% if download_name is defined %}<div id="page-capture">{% endif %}
+        {% block content %}{% endblock %}
+        {% if download_name is defined %}
+        </div>{# /page-capture #}
+        {% set share_capture_id = "page-capture" %}
+        {% set share_file_name = download_name ~ ("-" ~ start_date ~ "-to-" ~ end_date if start_date and end_date else "") %}
+        {% set share_show_toggle = false %}
+        <div class="mt-4">
+        {% include "reports/_share_toolbar.html" %}
+        </div>
+        {% endif %}
+    </div>
+    </main>
+     {% if current_user.is_authenticated %}
+    <nav class="navbar fixed-bottom navbar-dark main-footer-nav">
+        <div class="container d-flex justify-content-around">
+            <a class="nav-link text-light text-center" href="{{ url_for('dashboard') }}">
+                <small class="d-block">📈 Dashboard</small>
+            </a>
+            <a class="nav-link text-light text-center" href="{{ url_for('sitemap') }}">
+                <small class="d-block">🗺️ Sitemap</small>
+            </a>
+            <a class="nav-link text-light text-center" href="{{ url_for('faq') }}">
+                <small class="d-block">❓ FAQ</small>
+            </a>
+            <a class="nav-link text-light text-center" href="{{ url_for('trading_accounts') }}">
+                <small class="d-block">🏦 Accounts/Upload</small>
+            </a>
+        </div>
+    </nav>
+
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        function clearDatesAndSubmit() {
+            const quickFilter = document.getElementById('quick_filter');
+            const form = document.getElementById('reportFilterForm');
+            if (quickFilter && quickFilter.value !== "" && form) {
+                const start = document.getElementById('start_date');
+                const end = document.getElementById('end_date');
+                if (start) start.value = '';
+                if (end) end.value = '';
+                form.submit();
+            }
+        }
+    </script>
+    <script>
+        $(function() {
+            // 1. "Sticky" Check: Grab values from the URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlStart = urlParams.get('start_date');
+            const urlEnd = urlParams.get('end_date');
+            const urlLabel = urlParams.get('quick_filter');
+        
+            // 2. Logic: Use URL value if it exists, otherwise use what Python sent us
+            var start = urlStart ? moment(urlStart) : moment("{{ start_date }}");
+            var end = urlEnd ? moment(urlEnd) : moment("{{ end_date }}");
+            var label = urlLabel ? urlLabel : "{{ quick_filter }}";
+
+            function cb(start, end, label) {
+                // Update the visual text in the box
+                $('#reportrange span').html(label === 'Custom Range' ? 
+                    start.format('MMMM D, YYYY') + ' - ' + end.format('MMMM D, YYYY') : label);
+                
+                // Fill the hidden inputs for the Python form
+                $('#start_date_hidden').val(start.format('YYYY-MM-DD'));
+                $('#end_date_hidden').val(end.format('YYYY-MM-DD'));
+                $('#quick_f_hidden').val(label);
+            }
+
+            $('#reportrange').daterangepicker({
+                startDate: start,
+                endDate: end,
+                ranges: {
+                'Today': [moment(), moment()],
+                'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+                'Last 7 Days': [moment().subtract(6, 'days'), moment()],
+                'This Month': [moment().startOf('month'), moment().endOf('month')],
+                'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')],
+                'Year to Date': [moment().startOf('year'), moment()],
+                'Last Year': [moment().subtract(1, 'year').startOf('year'), moment().subtract(1, 'year').endOf('year')],
+                'All Years': [moment('2020-01-01'), moment().endOf('year')] 
+                }
+            }, cb);
+
+            cb(start, end, label); // Trigger initial setup
+        });   
+    </script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const syncAllCheckbox = (allId, groupName) => {
+            const allBtn = document.getElementById(allId);
+            const others = document.querySelectorAll(`input[name="${groupName}"]:not(#${allId})`);
+
+            if (!allBtn) return;
+
+            // 1. If "ALL" is clicked: Make everyone match the "ALL" state
+            allBtn.addEventListener('change', function() {
+                others.forEach(cb => {
+                    cb.checked = this.checked;
+                });
+            });
+
+            // 2. If an individual is clicked:
+            others.forEach(cb => {
+                cb.addEventListener('change', function() {
+                    const allOthersChecked = Array.from(others).every(c => c.checked);
+                    
+                    if (!this.checked) {
+                        // If you UNCHECK one, the "ALL" master must uncheck
+                        allBtn.checked = false;
+                    } else if (allOthersChecked) {
+                        // If you manually check every single one, turn "ALL" back on
+                        allBtn.checked = true;
+                    }
+                });
+            });
+        };
+
+        // Apply to all four groups
+        syncAllCheckbox('sym_all', 'underlying_filter');
+        syncAllCheckbox('strat_all', 'strategy_filter');
+        syncAllCheckbox('tag_all', 'tag_filter');
+    });
+    </script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const allAccCb = document.getElementById('acc_all');
+        const accCbs = Array.from(document.querySelectorAll('.active-acc-cb'));
+        const labelEl = document.getElementById('activeAccountLabel');
+        const applyBtn = document.getElementById('applyAccountsBtn');
+
+        function updateAccountButtonLabel() {
+            if (!labelEl) return;
+            const checked = accCbs.filter(cb => cb.checked).map(cb => cb.value);
+
+            if ((allAccCb && allAccCb.checked) || checked.length === 0 || checked.length === accCbs.length) {
+                labelEl.textContent = 'All Accounts';
+            } else if (checked.length === 1) {
+                labelEl.textContent = checked[0];
+            } else {
+                labelEl.textContent = `${checked.length} Selected`;
+            }
+        }
+
+        if (allAccCb) {
+            allAccCb.addEventListener('change', function() {
+                accCbs.forEach(cb => { cb.checked = this.checked; });
+                updateAccountButtonLabel();
+            });
+        }
+
+        accCbs.forEach(cb => {
+            cb.addEventListener('change', function() {
+                const allChecked = accCbs.every(c => c.checked);
+                if (!this.checked && allAccCb) {
+                    allAccCb.checked = false;
+                } else if (allChecked && allAccCb) {
+                    allAccCb.checked = true;
+                }
+                updateAccountButtonLabel();
+            });
+        });
+
+        if (applyBtn) {
+            applyBtn.addEventListener('click', function() {
+                const checked = accCbs.filter(cb => cb.checked).map(cb => cb.value);
+
+                // If none or all are checked, treat as ALL
+                const selectedParam = (checked.length === 0 || checked.length === accCbs.length)
+                    ? 'ALL'
+                    : checked.join(',');
+
+                // Option A: If your switch_account route accepts comma-separated names or 'ALL'
+                const baseUrl = "{{ url_for('switch_account', account_name='__ACCT__') }}";
+                window.location.href = baseUrl.replace('__ACCT__', encodeURIComponent(selectedParam));
+            });
+        }
+    });
+    </script>
+    <script>
+        function sortTable(n) {
+            const table = document.querySelector(".table"); // Uses class to find the table
+            const tbody = table.tBodies[0] || table;
+            const rows = Array.from(tbody.rows);
+            
+            // 1. Grouping Logic (Adaptive)
+            const groups = [];
+            let currentGroup = null;
+
+            // Check if this specific table actually uses the hierarchy system
+            const hasHierarchy = rows.some(r => r.classList.contains('row-parent') || r.classList.contains('row-child'));
+
+            rows.forEach(row => {
+                // If it's a hierarchy table, use parent/child logic. 
+                // If it's a flat table, every row is a "parent".
+                if (!hasHierarchy || row.classList.contains('row-parent') || !row.classList.contains('row-child')) {
+                    currentGroup = { parent: row, children: [] };
+                    groups.push(currentGroup);
+                } else if (row.classList.contains('row-child') && currentGroup) {
+                    currentGroup.children.push(row);
+                }
+            });
+
+            // 2. Determine sort direction
+            const header = table.rows[0].cells[n];
+            const isAscending = header.getAttribute("data-dir") !== "asc";
+            header.setAttribute("data-dir", isAscending ? "asc" : "desc");
+
+            // 3. Sort the GROUPS
+            groups.sort((a, b) => {
+                let xCell = a.parent.cells[n].getAttribute("data-sort") || a.parent.cells[n].innerText.trim();
+                let yCell = b.parent.cells[n].getAttribute("data-sort") || b.parent.cells[n].innerText.trim();
+
+                // 1. Identify "Non-numeric" placeholders
+                const isXNone = xCell === "None" || xCell === "-" || xCell === "";
+                const isYNone = yCell === "None" || yCell === "-" || yCell === "";
+                if (isXNone && isYNone) return 0;
+                if (isXNone) return 1; 
+                if (isYNone) return -1;
+
+                // Check for ISO Dates (Matches YYYY-MM-DD from data-sort)
+                if (/^\d{4}-\d{2}-\d{2}$/.test(xCell) && /^\d{4}-\d{2}-\d{2}$/.test(yCell)) {
+                    return isAscending ? xCell.localeCompare(yCell) : yCell.localeCompare(xCell);
+                }
+
+                // 2. Check for Dates (Matches MM/DD/YYYY or MM/DD/YY)
+                const dateRegex = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/;
+                if (dateRegex.test(xCell) && dateRegex.test(yCell)) {
+                    let xDate = new Date(xCell);
+                    let yDate = new Date(yCell);
+                    return isAscending ? xDate - yDate : yDate - xDate;
+                }
+
+                // 3. Check for Numbers (Prices, Percentages)
+                let xVal = parseFloat(xCell.replace(/[$,%,]/g, ''));
+                let yVal = parseFloat(yCell.replace(/[$,%,]/g, ''));
+
+                if (!isNaN(xVal) && !isNaN(yVal)) {
+                    return isAscending ? xVal - yVal : yVal - xVal;
+                }
+
+                // 4. Fallback for text (Underlying, etc.)
+                return isAscending 
+                    ? xCell.toLowerCase().localeCompare(yCell.toLowerCase())
+                    : yCell.toLowerCase().localeCompare(xCell.toLowerCase());
+            });
+
+            // 4. Re-append
+            groups.forEach(group => {
+                tbody.appendChild(group.parent);
+                group.children.forEach(child => tbody.appendChild(child));
+            });
+        }
+    </script>
+    <script>
+        (function () {
+            var btn = document.getElementById('sidebarCollapseBtn');
+            if (!btn) return;
+            var root = document.documentElement;
+            function show() {
+                var on = root.classList.contains('sidebar-collapsed');
+                var text = on ? 'Show full menu' : 'Show icons only';
+                btn.title = text;
+                btn.setAttribute('aria-label', text);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            }
+            show();
+            btn.addEventListener('click', function () {
+                var on = root.classList.toggle('sidebar-collapsed');
+                try { localStorage.setItem('sidebarCollapsed', on ? '1' : '0'); } catch (e) {}
+                show();
+                // Charts size themselves to their box; let them redraw at the new width.
+                setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 220);
+            });
+        })();
+    </script>
+    <script>
+        const toggleBtn = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const body = document.body;
+
+        // Check for saved theme in localStorage
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        const themeText = document.getElementById('theme-text');
+        if (currentTheme === 'dark') {
+            body.setAttribute('data-theme', 'dark');
+            themeIcon.classList.replace('fa-moon', 'fa-sun');
+            if (themeText) themeText.textContent = 'Light';
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            let theme = 'light';
+            if (!body.hasAttribute('data-theme')) {
+                body.setAttribute('data-theme', 'dark');
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+                if (themeText) themeText.textContent = 'Light';
+                theme = 'dark';
+            } else {
+                body.removeAttribute('data-theme');
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+                if (themeText) themeText.textContent = 'Dark';
+            }
+            // Save the choice so it persists on refresh
+            localStorage.setItem('theme', theme);
+        });
+    </script>
+
+    {% block scripts %}
+    {# This lets child templates inject page-specific scripts right here #}
+    {% endblock %}
+    
+</body>
+</html>

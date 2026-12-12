@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Reports Overview - Trade Journal{% endblock %}
+
+{% block content %}
+
+{# Everything inside overview-capture goes into the Download image / PDF file. #}
+<div id="overview-capture">
+    <div class="text-center">
+    <h1 class="mt-4">Account Performance</h1>
+    <p class="text-muted small">{{ start_date }} to {{ end_date }}</p>
+    </div>
+
+{# Share view toggle goes at the bottom of the page instead, out of screenshots #}
+{% set share_toolbar_external = true %}
+{% include "reports/_stats_grid.html" %}
+
+{% if has_data %}
+<div class="mt-4">
+{% include "reports/_recap_breakdown.html" %}
+</div>
+{% endif %}
+</div>{# /overview-capture #}
+
+{# Share view toggle + Download buttons: below all cards, never in the picture #}
+{% set share_capture_id = "overview-capture" %}
+{% set share_file_name = "overview-" ~ start_date ~ "-to-" ~ end_date %}
+<div class="mt-4">
+{% include "reports/_share_toolbar.html" %}
+</div>
+
+{% endblock %}
+
+{# 🟢 PLACE THE SCRIPT IN ITS OWN BLOCK AT THE BOTTOM #}
+{% block scripts %}
+{% if has_data %}
+{# Shared equity chart: green above $0, red below. See static/js/equity_chart.js #}
+<script src="{{ url_for('static', filename='js/equity_chart.js') }}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        renderEquityChart('interactiveEquityCanvas', {{ chart_dates_json | safe }}, {{ chart_values_json | safe }}, {
+            title: 'Cumulative Net PnL',
+            tension: 0.03,
+            xMaxTicks: 10
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

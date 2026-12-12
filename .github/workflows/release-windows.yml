@@ -1,0 +1,93 @@
+# Builds Trader-Log for Windows and attaches it to a GitHub Release.
+#
+# To publish a new version:
+#     git tag v1.0.0
+#     git push origin v1.0.0
+# A few minutes later the zip is on the repo's Releases page.
+# Pull requests and manual runs (Actions tab -> "Run workflow") build and test it too,
+# and upload the zip as a downloadable build artifact (kept 1 day) instead of making a release.
+name: Build Windows app
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-desktop.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-desktop.txt
+
+      - name: Stamp version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then VERSION="$GITHUB_REF_NAME"; else VERSION="dev-${GITHUB_SHA::7}"; fi
+          echo "__version__ = \"$VERSION\"" > _version.py
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build with PyInstaller
+        run: pyinstaller TraderLog.spec --noconfirm
+
+      - name: Smoke test (start the app and load the login page)
+        shell: pwsh
+        run: |
+          $env:TRADING_JOURNAL_DATA = "$env:RUNNER_TEMP\tj-data"
+          # The app refuses a chosen data folder that doesn't exist (e.g. Google Drive not started yet).
+          New-Item -ItemType Directory -Force -Path $env:TRADING_JOURNAL_DATA | Out-Null
+          $env:TRADING_JOURNAL_PORT = "5077"
+          $env:UPDATE_CHECK = "0"
+          $env:BROWSER = "none"
+          $p = Start-Process -FilePath "dist\TraderLog\TraderLog.exe" -PassThru -NoNewWindow
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 2
+            try {
+              $r = Invoke-WebRequest -Uri "http://127.0.0.1:5077/login" -UseBasicParsing -TimeoutSec 5
+              if ($r.Content -match "Trader-Log") { $ok = $true; break }
+            } catch {}
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "The app did not start" }
+          Write-Host "App started and served the login page."
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist\TraderLog -DestinationPath "TraderLog-$env:VERSION-windows.zip"
+          # Fingerprint so people can check their download wasn't altered.
+          (Get-FileHash "TraderLog-$env:VERSION-windows.zip" -Algorithm SHA256).Hash + "  TraderLog-$env:VERSION-windows.zip" | Out-File -Encoding ascii "TraderLog-$env:VERSION-windows.zip.sha256"
+
+      - name: Upload build (pull requests and manual runs)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v6
+        with:
+          name: TraderLog-${{ env.VERSION }}-windows
+          # Upload the folder itself: GitHub zips artifacts, so uploading our zip would nest it.
+          path: dist/
+          # Keep it 1 day only (about 65 MB each). Releases are kept separately.
+          retention-days: 1
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            TraderLog-*-windows.zip
+            TraderLog-*-windows.zip.sha256
+          generate_release_notes: true

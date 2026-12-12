@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{# This empty block removes the filter bar specifically for this page #}
+{% block filter_bar %}{% endblock %}
+{% block content %}
+<div class="container">
+    <h2>Create an Account</h2>
+    <form method="POST">
+        <div class="form-group">
+            <input type="text" name="username" placeholder="Username" required class="form-control">
+        </div>
+        <div class="form-group">
+            <input type="password" name="password" placeholder="Password" required class="form-control">
+        </div>
+        <div class="form-group">
+            <input type="text" name="invite_code" placeholder="Invite Code{{ " (not needed for the first account)" if config.IS_DESKTOP else "" }}" {{ "" if config.IS_DESKTOP else "required" }} class="form-control">
+        </div>
+        <button type="submit" class="btn btn-primary">Register</button>
+    </form>
+    <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+</div>
+{% endblock %}

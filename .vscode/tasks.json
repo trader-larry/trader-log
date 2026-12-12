@@ -1,0 +1,60 @@
+{
+    // Terminal menu > Run Task... > pick one of these.
+    // Preview tasks run the app from this code folder so you can check changes before
+    // releasing; your real data is never touched (docs/DEVELOPING.md).
+    // "Data: ..." tasks move your data to/from Google Drive (docs/USER_GUIDE.md).
+    // "Run app from code" uses your REAL data, for PCs where Smart App Control
+    // blocks TraderLog.exe (docs/USER_GUIDE.md).
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Preview: my data (safe copy)",
+            "type": "shell",
+            "command": "cmd /c tools\\preview.bat real",
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "focus": true }
+        },
+        {
+            "label": "Preview: demo trades",
+            "type": "shell",
+            "command": "cmd /c tools\\preview.bat demo",
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "focus": true }
+        },
+        {
+            "label": "Data: use Google Drive",
+            "type": "shell",
+            "command": "cmd /c tools\\data_location.bat drive",
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "focus": true }
+        },
+        {
+            "label": "Data: where is my data?",
+            "type": "shell",
+            "command": "cmd /c tools\\data_location.bat status",
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "focus": true }
+        },
+        {
+            "label": "Data: move back to this PC (undo)",
+            "type": "shell",
+            "command": "cmd /c tools\\data_location.bat local",
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "focus": true }
+        },
+        {
+            "label": "Run app from code (real data)",
+            "type": "shell",
+            "command": "cmd /c tools\\run.bat",
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "focus": true }
+        },
+        {
+            "label": "Make desktop shortcut (run from code)",
+            "type": "shell",
+            "command": "cmd /c tools\\make_desktop_shortcut.bat",
+            "problemMatcher": [],
+            "presentation": { "panel": "dedicated", "focus": true }
+        }
+    ]
+}

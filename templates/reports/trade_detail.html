@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{# This empty block removes the filter bar specifically for this page #}
+{% block filter_bar %}{% endblock %}
+
+{% block title %}Trade Detail: {{ trade.underlying }} (#{{ trade.id }}){% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Trade Detail: <span class="text-primary">{{ trade.underlying }}</span></h2>
+    </div>   
+    <!-- <a href="#" onclick="history.back(); return false;" class="btn btn-warning shadow-sm">← Back to Previous Page</a> -->
+    <a href="javascript:history.back()" class="btn btn-warning shadow-sm">
+        ← Back To Previous Page
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="custom-card-container"> 
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold text-primary">Execution Details</h6>
+            </div>
+
+            <div class="card-body">
+                <table class="table table-bordered mb-0">
+                    <tbody>
+                        <tr>
+                            <th width="35%">Underlying Symbol</th>
+                            <td class="fw-bold">{{ trade.underlying }}</td>
+                        </tr>
+                        <tr>
+                            <th>Security Type</th>
+                            <td>{{ trade.security_type }}</td>                           
+                        </tr>
+                        <tr>
+                            <th>Assigned Account</th>
+                            <td>
+                                <form action="{{ url_for('update_trade_account', trade_id=trade.id) }}" method="POST" class="d-flex gap-2 justify-content-center">
+                                    <select name="new_account_name" class="form-select form-select-sm text-center" style="border: 1px solid #3498db; max-width: 250px;">
+                                        {% for acc in all_accounts %}
+                                            <option value="{{ acc.name }}" 
+                                                {% if trade.account_id == acc.id %}selected{% endif %}>
+                                                {{ acc.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary">Move</button>
+                                </form>
+                            </td>
+                        </tr>                       
+                        <tr>
+                        <th>Strategy</th>
+                        <td>
+                            <form action="{{ url_for('update_trade_strategy', trade_id=trade.id) }}" method="POST" class="d-flex gap-2 justify-content-center">
+                                <input type="text" name="strategy" list="strategy-suggestions"
+                                    class="form-control form-control-sm text-center"
+                                    value="{{ trade.strategy or '' }}"
+                                    style="border: 1px solid #3498db; max-width: 250px;"
+                                    placeholder="Enter Strategy...">
+                                    
+                                <datalist id="strategy-suggestions">
+                                    {% for s in strategy_options %}
+                                        <option value="{{ s }}">
+                                    {% endfor %}
+                                </datalist>
+                                <button type="submit" class="btn btn-sm btn-primary">Assign</button>
+                            </form>
+                        </td>
+                        </tr>
+                        <tr>
+                        <th>Tags</th>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1 justify-content-center">
+                                    {% if trade.tags %}
+                                        {% for tag in trade.tags.split(',') %}
+                                            {% if tag.strip() %}
+                                                <span class="badge rounded-pill bg-light text-dark border d-inline-flex align-items-center" style="padding: 0.4em 0.7em;">
+                                                    {{ tag.strip() }}
+                                                    <a href="{{ url_for('delete_trade_tag', trade_id=trade.id, tag_to_delete=tag.strip()) }}" 
+                                                    class="btn-close ms-2" style="font-size: 0.5rem;" aria-label="Remove"></a>
+                                                </span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="text-muted small italic">No tags assigned</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Entry Date</th>
+                            <td>{{ trade.entry_date }}</td>
+                        </tr>
+                        <tr>
+                            <th>Exit Date</th>
+                            <td>{{ trade.exit_date or 'Open' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Current Position</th>
+                            <td>
+                                <div class="d-flex align-items-center justify-content-center gap-3">
+                                    {% if net_position > 0 %}
+                                        <span class="badge bg-success" style="font-size: 0.9rem;">LONG {{ net_position | clean_qty }}</span>
+                                        <span class="text-muted small">Avg. Entry: <strong>${{ "{:,.2f}".format(avg_price) }}</strong></span>
+                                    {% elif net_position < 0 %}
+                                        <span class="badge bg-danger" style="font-size: 0.9rem;">SHORT {{ net_position|abs | clean_qty }}</span>
+                                        <span class="text-muted small">Avg. Entry: <strong>${{ "{:,.2f}".format(avg_price) }}</strong></span>
+                                    {% else %}
+                                        <span class="badge bg-secondary" style="font-size: 0.9rem;">FLAT (CLOSED)</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Quantity</th>
+                            <td>{{ trade.quantity | clean_qty }}</td>
+                        </tr>
+                        {% if trade.security_type == 'Option' %}
+                        <tr>
+                            <th>Strike / Type</th>
+                            <td>{{ trade.strike }} {{ trade.option_type }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr class="table-danger">
+                            <th>Danger Zone</th>
+                            <td>
+                                <form action="{{ url_for('delete_single_trade', trade_id=trade.id) }}" method="POST" 
+                                      onsubmit="return confirm('WARNING: Delete this trade and all its executions?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete Entire Trade</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="custom-card-container"> 
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold text-primary">Financial Summary</h6>
+            </div>
+            <div class="card-body text-center">
+                {% set net_pnl = trade.net_pnl or 0 %}
+                <h2 class="{{ 'text-success-bold' if net_pnl >= 0 else 'text-danger-bold' }} mb-0">
+                    ${{ "{:,.2f}".format(net_pnl) }}
+                </h2>
+                <p class="text-muted mb-4 small">Net Profit/Loss</p>
+                <hr>
+                <div class="row gy-2">
+                    <div class="col-6 text-muted">Gross PnL:</div>
+                    <div class="col-6 fw-bold">${{ "{:,.2f}".format(net_pnl + (trade.commission or 0) + (trade.fees or 0)) }}</div>
+                    
+                    <div class="col-6 text-muted">Commissions:</div>
+                    <div class="col-6 text-danger">${{ "{:,.2f}".format(trade.commission or 0) }}</div>
+                    
+                    <div class="col-6 text-muted">Fees:</div>
+                    <div class="col-6 text-danger">${{ "{:,.2f}".format(trade.fees or 0) }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="custom-card-container"> 
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold text-primary">Transaction History (Individual Executions)</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Action</th>
+                                <th>Quantity</th>
+                                <th>Strike</th>
+                                <th>Type</th>
+                                <th>Expiration</th>                                
+                                <th style="width: 180px;">Price</th>
+                                <th>Commmission</th>
+                                <th>Fees</th>
+                                <th>Total Amount</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in transactions %}
+                            <tr>
+                                <td>{{ tx.entry_date.strftime('%Y-%m-%d %H:%M') if tx.entry_date else 'N/A' }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if 'BOT' in (tx.action|upper) %}
+                                            bg-success
+                                        {% elif 'DIV' in (tx.action|upper) %}
+                                            bg-warning text-dark
+                                        {% else %}
+                                            bg-danger
+                                        {% endif %}">
+                                        {{ tx.action }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="any" name="new_qty" form="form-{{ tx.id }}" 
+                                            class="form-control text-center" 
+                                            value="{{ tx.quantity | clean_qty }}" style="max-width: 80px;">
+                                    </div>
+                                </td>
+
+                                <td>{{ tx.strike or '—' }}</td>
+                                <td>{{ tx.option_type }}</td>
+                                <td>{{ tx.expiration_date }}</td>
+
+                                <td>
+                                    <form id="form-{{ tx.id }}" action="{{ url_for('update_execution', trade_id=tx.id) }}" method="POST">
+                                        <div class="input-group input-group-sm">
+                                            <span class="input-group-text">$</span>
+                                            <input type="number" step="0.01" name="new_price" class="form-control text-center" 
+                                                value='{{ "%.2f"|format(tx.price or 0) }}'>
+                                        </div>
+                                    </form>
+                                </td>
+
+                                <td>{{ tx.commission or 0 }}</td>
+                                <td>{{ tx.fees or 0 }}</td>
+                                <td class="fw-bold {{ 'text-success' if tx.amount >= 0 else 'text-danger' }}">
+                                    ${{ "{:,.2f}".format(tx.amount or 0) }}
+                                </td>
+                                <td>
+                                    <button type="submit" form="form-{{ tx.id }}" class="btn btn-sm btn-primary">Save</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <div class="custom-card-container"> 
+    <div class="d-flex align-items-center gap-3">
+        <hr class="flex-grow-1">
+        <a class="btn btn-sm btn-outline-secondary rounded-pill px-3" 
+           data-bs-toggle="collapse" 
+           href="#partialEntryCollapse" 
+           role="button">
+           + Add Manual Execution
+        </a>
+        <hr class="flex-grow-1">
+    </div>
+
+    <div class="collapse mt-3" id="partialEntryCollapse">
+        <div class="card shadow-sm border-0 bg-light">
+            <div class="card-body">
+                <h6 class="card-title fw-bold mb-3">New Execution for {{ parent_trade.underlying }}</h6>
+                
+                {% include 'reports/_partial_add_execution.html' %}
+                
+            </div>
+        </div>
+    </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="custom-card-container"> 
+            <div class="card-header py-3 bg-dark d-flex justify-content-between align-items-center">
+                <h6 class="m-0 fw-bold text-white">Tags</h6>
+                <button type="submit" form="notes-form" class="btn btn-sm btn-primary">Save Tags</button>
+            </div>
+            <div class="card-body">
+                <form id="notes-form" action="{{ url_for('trade_detail', trade_id=trade.id) }}" method="POST">
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">Tags</label>
+                        
+                        <div id="tag-pills-container" class="mb-2">
+                            {% if trade.tags %}
+                                {% for tag in trade.tags.split(',') %}
+                                    {% if tag.strip() %}
+                                        <span class="badge rounded-pill bg-light text-dark border d-inline-flex align-items-center me-1 mb-1" style="padding: 0.4em 0.7em; font-size: 0.85rem;">
+                                            {{ tag.strip() }}
+                                            <a href="{{ url_for('delete_trade_tag', trade_id=trade.id, tag_to_delete=tag.strip()) }}" 
+                                            class="btn-close ms-2" style="font-size: 0.5rem;" aria-label="Remove"></a>
+                                        </span>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+
+                        <div class="input-group">
+                            <input type="text" name="tags" class="form-control form-control-sm" 
+                                value="{{ trade.tags or '' }}" 
+                                list="tag-datalist" 
+                                autocomplete="off" 
+                                placeholder="Add tags separated by commas or spaces...">
+                            
+                            <datalist id="tag-datalist">
+                                {% for t in unique_tags %}
+                                    <option value="{{ t }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        <div class="form-text small">Browser history is disabled. Use the suggestions or type new ones.</div>
+                    </div>
+
+                    {# Journal notes are turned off (not used). To bring them back, remove this
+                       comment wrapper and the matching one in trade_detail() in app.py.
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">New Journal Entry</label>
+                        <textarea name="notes" class="form-control" rows="5" 
+                                  placeholder="Type your latest update here. It will be timestamped and added to the top..."></textarea>
+                    </div>
+                    
+                    {% if trade.notes %}
+                    <div class="mt-4">
+                        <label class="form-label fw-bold small text-muted">Previous Entries</label>
+                        <div class="p-3 bg-light rounded shadow-sm border" style="white-space: pre-wrap; font-size: 0.9rem; max-height: 300px; overflow-y: auto;">{{ trade.notes }}</div>
+                    </div>
+                    {% endif %}
+                    #}
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

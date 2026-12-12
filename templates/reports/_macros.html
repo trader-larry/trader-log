@@ -1,0 +1,13 @@
+{# Shared formatting macros for report templates.
+   Import with: {% from "reports/_macros.html" import money %} #}
+
+{# Money with the minus sign before the $ (e.g. -$1,234.56) #}
+{% macro money(value, decimals=2) -%}
+{%- set v = value|default(0)|float -%}
+{{ '-' if v < 0 else '' }}${{ ("{:,.%df}" % decimals).format(v|abs) }}
+{%- endmacro %}
+
+{# Bold green for zero/positive, bold red for negative #}
+{% macro pnl_class(value) -%}
+{{ 'text-success-bold' if value|default(0)|float >= 0 else 'text-danger-bold' }}
+{%- endmacro %}

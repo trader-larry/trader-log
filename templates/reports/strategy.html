@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% set download_name = "strategy-report" %}{# Download image / PDF buttons, see base.html #}
+
+{% block title %}Strategy Performance - Trade Journal{% endblock %}
+
+{% block content %}
+
+<div id="chart-area" class="mb-5 text-center">
+    <h1 class="mt-4">PnL Performance by Strategy</h1>
+    <p class="text-muted small">{{ start_date }} to {{ end_date }}</p>
+
+    {% if not has_data %}
+        <div class="alert alert-light border p-5 shadow-sm mx-auto" style="max-width: 700px;">
+            <h2 class="text-muted">🚫 No Chart Data Available</h2>
+            <p class="mb-0 text-secondary">Please adjust your filters.</p>
+        </div>
+    {% else %}
+        <div class="row mx-auto" style="max-width: 1400px;">
+            <div class="col-md-6">
+                <div class="card shadow-sm border-1" style="background: transparent;">
+                    <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                        <canvas id="topChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow-sm border-1" style="background: transparent;">
+                    <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                        <canvas id="restChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% if trade_stats_list %}
+<hr>
+    <h3 class="text-center mb-3">Strategy Performance Statistics</h3>
+<div class="card p-3 mb-4 shadow-sm border-0">
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered table-sm table-striped-custom mb-0">
+            <thead class="bg-light" style="position: sticky; top: 0; z-index: 10; background-color: #f8f9fa; cursor: pointer;">
+                <tr>
+                    <th onclick="sortTable(0)" class="text-center">Strategy ↕</th>
+
+                    <th onclick="sortTable(2)" class="text-center">Gross PnL ↕</th>
+                    <th onclick="sortTable(3)" class="text-center">Fees ↕</th>
+                    <th onclick="sortTable(4)" class="text-center">Net PnL ↕</th> 
+                    <th onclick="sortTable(1)" class="text-center"># of Trades ↕</th>                   
+                    <th onclick="sortTable(5)" class="text-center">Win % ↕</th>
+                    <th onclick="sortTable(6)" class="text-center">Avg Net Return ↕</th>
+                    <th class="text-center" data-html2canvas-ignore="true">Action</th> </tr>
+            </thead>
+            <tbody>
+                {% for stats in trade_stats_list %}
+                <tr>
+                    <td class="text-center fw-bold">{{ stats['Strategy'] }}</td>
+                    <td class="text-center {{ 'text-success' if stats['Return Gross PnL'] >= 0 else 'text-danger' }}">
+                        ${{ "{:,.2f}".format(stats['Return Gross PnL']) }}
+                    </td>
+                    <td class="text-center text-muted">
+                        ${{ "{:,.2f}".format(stats['Commissions & Fees']) }}
+                    </td>
+                    <td class="text-center fw-bold {{ 'text-success' if stats['Return Net PnL'] >= 0 else 'text-danger' }}">
+                        ${{ "{:,.2f}".format(stats['Return Net PnL']) }}
+                    </td>
+                    <td class="text-center">{{ stats['# of Trades'] }}</td>                   
+                    <td class="text-center">{{ "{:.1f}%".format(stats['Win %']) }}</td>
+                    <td class="text-center {{ 'text-success' if stats['Average Return $'] >= 0 else 'text-danger' }}">
+                        ${{ "{:,.2f}".format(stats['Average Return $']) }}
+                    </td>
+                    <td data-html2canvas-ignore="true" class="text-center">
+                        <a href="{{ url_for('strategy_detail', 
+                                            strategy_name=stats['Strategy'], 
+                                            start_date=start_date, 
+                                            end_date=end_date,
+                                            quick_filter=quick_filter,) }}"
+                        class="btn btn-primary btn-sm px-3">Report</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>   
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if has_data %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Helper to evaluate theme state on document.body
+        function checkIsDark() {
+            return document.body.getAttribute('data-theme') === 'dark';
+        }
+
+        // Returns color palette based on theme state
+        function getThemePalette(isDark) {
+            return {
+                textColor: isDark ? '#e6edf3' : '#212529',
+                gridColor: isDark ? '#444444' : '#e0e0e0',
+                tooltipBg: isDark ? '#161b22' : '#333333',
+                tooltipText: isDark ? '#e6edf3' : '#ffffff'
+            };
+        }
+
+        // Registry for Strategy Chart instances
+        const strategyCharts = [];
+
+        // Shared configuration logic
+        function renderStrategyChart(canvasId, chartTitle, jsonData) {
+            const canvasEl = document.getElementById(canvasId);
+            if (!canvasEl) return;
+
+            const ctx = canvasEl.getContext('2d');
+            
+            let data;
+            try {
+                data = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
+            } catch (e) {
+                console.error(`Error parsing JSON for ${canvasId}:`, e);
+                return;
+            }
+
+            const initialPalette = getThemePalette(checkIsDark());
+
+            const chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Net PnL',
+                        data: data.values,
+                        backgroundColor: (c) => c.raw >= 0 ? '#198754' : '#dc3545',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // Horizontal bars
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: {
+                            display: true,
+                            text: chartTitle,
+                            color: initialPalette.textColor,
+                            font: { size: 16, weight: 'bold' }
+                        },
+                        tooltip: {
+                            backgroundColor: initialPalette.tooltipBg,
+                            titleColor: initialPalette.tooltipText,
+                            bodyColor: initialPalette.tooltipText,
+                            borderColor: '#444444',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: (c) => ' PnL: $' + c.parsed.x.toLocaleString()
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            grid: { color: initialPalette.gridColor },
+                            ticks: { 
+                                color: initialPalette.textColor,
+                                callback: (v) => '$' + v.toLocaleString()
+                            }
+                        },
+                        y: { 
+                            ticks: { color: initialPalette.textColor } 
+                        }
+                    }
+                }
+            });
+
+            strategyCharts.push(chartInstance);
+        }
+
+        renderStrategyChart('topChart', 'Top 5 Strategies', '{{ top_data | safe }}');
+        renderStrategyChart('restChart', 'Remaining Strategies', '{{ rest_data | safe }}');
+
+        // Dynamic Theme Updater for strategy charts
+        function updateChartTheme() {
+            const isDark = checkIsDark();
+            const palette = getThemePalette(isDark);
+
+            strategyCharts.forEach(chart => {
+                chart.options.plugins.title.color = palette.textColor;
+                chart.options.plugins.tooltip.backgroundColor = palette.tooltipBg;
+                chart.options.plugins.tooltip.titleColor = palette.tooltipText;
+                chart.options.plugins.tooltip.bodyColor = palette.tooltipText;
+
+                chart.options.scales.x.ticks.color = palette.textColor;
+                chart.options.scales.x.grid.color = palette.gridColor;
+                chart.options.scales.y.ticks.color = palette.textColor;
+
+                chart.update();
+            });
+        }
+
+        // Live Observer on document.body[data-theme]
+        const themeObserver = new MutationObserver(updateChartTheme);
+        themeObserver.observe(document.body, { 
+            attributes: true, 
+            attributeFilter: ['data-theme'] 
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

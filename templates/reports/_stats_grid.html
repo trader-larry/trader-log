@@ -1,0 +1,226 @@
+{% from "reports/_macros.html" import money %}
+
+{# 1. HIDE CHART FOR DAILY REPORT #}
+{% if request.endpoint != 'reports_daily_detail' and request.endpoint != 'reports_annual_recap' and request.endpoint != 'reports_monthly_recap' %}
+<div id="chart-area" class="mb-5 text-center">
+    {% if not has_data %}
+        <div class="alert alert-light border p-5 shadow-sm mx-auto" style="max-width: 700px;">
+            <h2 class="text-muted">🚫 No Chart Data Available</h2>
+            <p class="mb-0 text-secondary">Please adjust your filters.</p>
+        </div>
+    {% else %}
+        {% if daily_chart_url %}
+            {# MONTHLY/DETAIL INTERACTIVE VIEW: SIDE-BY-SIDE CANVASES #}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="custom-card-container">
+                        <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                            <canvas id="interactiveEquityCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="custom-card-container">
+                        <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                            {# Leaving this canvas ready for when we tackle your daily bar chart next #}
+                            <canvas id="interactiveDailyBarCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            {# STANDARD VIEW: SINGLE FULL-WIDTH INTERACTIVE CHART (Overview Screen) #}
+            <div class="custom-card-container mx-auto" style="max-width: 800px;">
+                <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                    <canvas id="interactiveEquityCanvas"></canvas>
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endif %}
+
+{# 2. THE 4 METRIC CARDS BELOW #}
+
+
+<div id="stats-grid-cards" class="row g-3 mb-4">
+    {# Win Stats #}
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm border-success">
+            <div class="card-header bg-success text-white py-2 fw-bold small">WIN STATS</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Win %</span>
+                        <span class="h6 mb-0 text-success">{{ win_percentage }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold"># of Wins</span>
+                        <span class="h6 mb-0">{{ "{:,.0f}".format(num_winning_trades | default(0)) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Avg Win</span>
+                        <span class="h6 mb-0 text-success">{{ money(avg_win) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Gross Profit</span>
+                        <span class="h6 mb-0 text-success">{{ money(gross_profit|default(0)|float) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Biggest Win</span>
+                        <span class="h6 mb-0 text-success">{{ money(biggest_win) }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Max Win Streak</span>
+                        <span class="h6 mb-0 text-success">{{ max_win_streak }}</span>
+                    </li>
+                    <p></p>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    {# Loss Stats #}
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm border-danger">
+            <div class="card-header bg-danger text-white py-2 fw-bold small">LOSS STATS</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Loss %</span>
+                        <span class="h6 mb-0 text-danger">{{ "{:.1f}%".format(100 - (win_percentage | replace('%', '') | float)) }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold"># of Losses</span>
+                        <span class="h6 mb-0">{{ "{:,.0f}".format(num_losing_trades | default(0)) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Avg Loss</span>
+                        <span class="h6 mb-0 text-danger">{{ money(avg_loss) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Gross Loss</span>
+                        <span class="h6 mb-0 text-danger">{{ money(gross_loss|default(0)|float) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Biggest Loss</span>
+                        <span class="h6 mb-0 text-danger">{{ money(biggest_loss) }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Max Loss Streak</span>
+                        <span class="h6 mb-0 text-danger">{{ max_loss_streak }}</span>
+                    </li>
+                    <p></p>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    {# Risk & Performance #}
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm border-primary">
+            <div class="card-header bg-primary text-white py-2 fw-bold small text-uppercase">Risk & Performance</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    <!-- <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Sortino Ratio</span>
+                        <span class="h6 mb-0 fw-bold text-info">{{ "%.2f"|format(sortino_ratio|float) }}</span>
+                    </li> -->
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Profit Factor</span>
+                        <span class="h6 mb-0 text-info fw-bold">{{ profit_factor }}</span>
+                    </li>
+                    <!-- <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Recovery Factor</span>
+                        <span class="h6 mb-0 text-info">{{ "%.2f"|format(recovery_factor|float) }}</span>
+                    </li> -->
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Sharpe Ratio</span>
+                        {% set sharpe_val = sharpe_ratio|default(0)|float %}
+                        <span class="h6 mb-0 {{ 'text-danger' if sharpe_val < 0 else 'text-primary' }} fw-bold">{{ "%.2f"|format(sharpe_val) if sharpe_val != 0 else "N/A" }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Max Drawdown</span>
+                        <span class="h6 mb-0 text-danger">-${{ "{:,.2f}".format(max_drawdown_val|float) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Avg Loss:Avg Win</span>
+                        <span class="h6 mb-0">1:{{ "%.2f"|format(r_multiple|float) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Unique Underlyings</span>
+                        <span class="h6 mb-0">{{ underlyings_count|default(0) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Costs</span>
+                        <span class="h6 mb-0">{{ money(total_costs|default(0)|float) }}</span>
+                    </li>
+                    <!-- <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">SQN Score</span>
+                        <span class="h6 mb-0 text-primary">{{ "%.2f"|format(sqn|float) }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">PnL Std Dev</span>
+                        <span class="h6 mb-0">{{ money(pnl_std_dev|float) }}</span>
+                    </li> -->
+                    <p></p>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    {# Strategy & Efficiency #}
+    <div class="col-12 col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm border-primary">
+            <div class="card-header bg-primary text-white py-2 fw-bold small text-uppercase">Strategy & Efficiency</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                        <span class="text-muted small fw-bold">PnL<span> (G/N)</span></span>
+                        <span class="h6 mb-0 fw-bold">
+                            <span><span class="{{ 'text-secondary' if total_gross_pnl|default(0)|float >= 0 else 'text-danger' }} small">{{ money(total_gross_pnl | default(0), 0) }}</span> / </span>
+                            <span class="{{ 'text-success' if total_net_pnl|default(0)|float >= 0 else 'text-danger' }}">{{ money(total_net_pnl | default(0), 0) }}</span>
+                        </span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Expectancy/Trade<span> (G/N)</span></span>
+                        <span class="h6 mb-0 {{ 'text-success' if expectancy_net|float > 0 else 'text-danger' }}">
+                            <span>{{ money(expectancy_gross|float) }} / </span>{{ money(expectancy_net|float) }}
+                        </span>
+                    </li>
+                    {# Break-even win rate: |avg loss| / (avg win + |avg loss|) #}
+                    {% set be_win = avg_win|default(0)|float %}
+                    {% set be_loss = (avg_loss|default(0)|float)|abs %}
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Break-even Win %</span>
+                        <span class="h6 mb-0 text-primary">{{ "%.1f%%"|format(be_loss / (be_win + be_loss) * 100) if (be_win + be_loss) > 0 else "N/A" }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Avg PnL / Day</span>
+                        <span class="h6 mb-0 {{ 'text-success' if avg_pnl_per_day|float > 0 else 'text-danger' }} fw-bold">
+                            {{ money(avg_pnl_per_day|default(0)|float) }}
+                        </span>
+                    </li>
+                    <!-- <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Kelly %</span>
+                        <span class="h6 mb-0 text-primary">{{ "%.1f"|format(kelly|float * 100) }}%</span>
+                    </li> -->
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Total Trades (Closed)</span>
+                        <span class="h6 mb-0 text-primary">{{ "{:,.0f}".format(total_trades_value|default(0)|float) }}</span>
+                    </li>
+                    <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted small fw-bold">Options Quantity</span>
+                        <span class="h6 mb-0 text-primary">{{ "{:,.0f}".format(options_quantity|default(0)) }}</span>
+                    </li>
+                    <p></p>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Share view toggle. Pages that place it elsewhere set share_toolbar_external = true. #}
+{% if not share_toolbar_external %}
+{% include "reports/_share_toolbar.html" %}
+{% endif %}

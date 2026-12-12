@@ -1,0 +1,6 @@
+{# Active Account filter shown next to a report title.
+   Use inside or after the title: {% include "reports/_active_accounts.html" %}
+   active_account_label comes from the context processor in app.py. #}
+<span class="text-muted fw-normal fs-5 ms-2 active-accounts-label" title="Accounts in this report">
+    <i class="fas fa-university me-1"></i>{{ active_account_label|default('All Accounts') }}
+</span>

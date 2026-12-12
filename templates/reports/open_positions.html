@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1 class="text-center">Open Positions Report</h1>
+
+    <form id="bulk-action-form" action="{{ url_for('handle_bulk_actions') }}" method="POST">       
+        <input type="hidden" name="underlying_filter" value="{{ request.args.get('underlying_filter', 'ALL') }}">
+        <input type="hidden" name="status_filter" value="{{ request.args.get('status_filter', 'ALL') }}">
+        <input type="hidden" name="quick_filter" value="{{ request.args.get('quick_filter', '') }}">
+        <input type="hidden" name="setup_filter" value="{{ request.args.get('setup_filter', 'ALL') }}">
+        <input type="hidden" name="start_date" value="{{ request.args.get('start_date', '') }}">
+        <input type="hidden" name="end_date" value="{{ request.args.get('end_date', '') }}">
+        <input type="hidden" name="action_type" id="bulk-action-type" value="">
+        <input type="hidden" name="page" value="{{ pagination.page }}">
+
+        <div class="custom-card-container">                 
+            <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
+                <span class="fw-bold text-secondary" style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Bulk Actions
+                </span>
+
+                <select id="bulk-action-dropdown" class="form-select form-select-sm" style="width: 200px; border-color: #dee2e6;">
+                    <option value="" selected disabled>Select an Action</option>
+                    <option value="merge">Merge Selected</option>
+                    <option value="unmerge">Unmerge Selected</option>
+                    <option value="assign_strategy">Assign Strategy</option>
+                    <option value="clear_strategy">Clear Strategy (Set TBD)</option>
+                    <option value="assign_account">Assign Account</option>
+                </select>
+                
+                <!-- Strategy Input -->
+                <input type="text" id="context-input-strategy" name="bulk_strategy_input" 
+                    class="form-control form-control-sm d-none" 
+                    placeholder="Enter Strategy Name..." style="width: 220px;">
+
+                <!-- Setup Input -->
+                <input type="text" id="context-input-setup" name="bulk_setup_input" 
+                    class="form-control form-control-sm d-none" 
+                    placeholder="Enter Setup Name..." style="width: 220px;">                             
+
+                <!-- Account Selector Dropdown (or use type="text" if typing names manually) -->
+                <select id="context-input-account" name="bulk_account_input" 
+                    class="form-select form-select-sm d-none" style="width: 220px;">
+                    <option value="" selected disabled>Select Target Account...</option>
+                    {% for acc in all_accounts %}
+                        <option value="{{ acc.name }}">{{ acc.name }}</option>
+                    {% endfor %}
+                </select>   
+
+                <button type="button" id="bulk-execute-btn" class="btn btn-primary fw-bold btn-sm shadow-sm" style="width: 130px; border-radius: 6px;">
+                    Execute (<span id="selected-count">0</span>)
+                </button>
+            </div>
+        </div>
+    
+
+{% include "reports/_trade_table.html" %}
+
+{% if pagination %}
+    <div class="d-flex justify-content-center align-items-center gap-3 mb-4 mt-3">
+        {# Previous Button #}
+        {% if pagination.has_prev %}
+            <a href="{{ url_for('reports_open_positions', 
+                                page=pagination.prev_num, 
+                                start_date=start_date, 
+                                end_date=end_date,
+                                quick_filter=quick_filter,
+                                account_id=account_id) }}" 
+                class="btn btn-primary btn-sm">&laquo; Previous</a>
+        {% else %}
+            <span class="btn btn-sm btn-light disabled text-muted">&laquo; Previous</span>
+        {% endif %}
+
+        <span class="fw-bold">Page {{ pagination.page }} of {{ pagination.pages }}</span>              
+
+        {# Next Button #}
+        {% if pagination.has_next %}
+            <a href="{{ url_for('reports_open_positions', 
+                                page=pagination.next_num, 
+                                start_date=start_date, 
+                                end_date=end_date, 
+                                quick_filter=quick_filter,
+                                account_id=account_id) }}" 
+                 class="btn btn-primary btn-sm">Next &raquo;</a>
+        {% else %}
+            <span class="btn btn-sm btn-light disabled text-muted">Next &raquo;</span>
+        {% endif %}
+    </div>
+    
+{% endif %}
+
+</form>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- 1. ELEMENT SELECTORS ---
+        const tableContainer = document.getElementById('trade-table-container');
+        const selectAllBox = document.getElementById('select-all-checkbox');
+        const bulkForm = document.getElementById('bulk-action-form');
+        const executeBtn = document.getElementById('bulk-execute-btn');
+        const actionDropdown = document.getElementById('bulk-action-dropdown');
+        const setupInput = document.getElementById('context-input-setup');
+        const strategyInput = document.getElementById('context-input-strategy');
+        const accountInput = document.getElementById('context-input-account');
+        const countDisplay = document.getElementById('selected-count');
+        const actionTypeHidden = document.getElementById('bulk-action-type');
+
+        // --- 2. SCROLL POSITION PERSISTENCE ---
+        window.onbeforeunload = function() {
+            if (tableContainer) localStorage.setItem('tableScroll', tableContainer.scrollTop);
+        };
+        const savedScroll = localStorage.getItem('tableScroll');
+        if (savedScroll && tableContainer) {
+            tableContainer.scrollTop = savedScroll;
+            localStorage.removeItem('tableScroll');
+        }
+
+        // --- 3. SELECTION & COUNTER LOGIC ---
+        function updateCheckedCount() {
+            const checkedCount = document.querySelectorAll('tbody .trade-checkbox:checked').length;
+            if (countDisplay) countDisplay.textContent = checkedCount;
+            
+            // Update the Merge button color/warning if the dropdown is set to 'merge'
+            if (actionDropdown.value === 'merge' && checkedCount > 1) {
+                validateMergeSymbols();
+            }
+        }
+
+        if (selectAllBox) {
+            selectAllBox.addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.trade-checkbox');
+                checkboxes.forEach(cb => {
+                    const row = cb.closest('tr');
+                    if (row && row.style.display !== 'none') {
+                        cb.checked = selectAllBox.checked;
+                    }
+                });
+                updateCheckedCount();
+            });
+        }
+
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('trade-checkbox')) {
+                updateCheckedCount();
+            }
+        });
+
+        // --- 5. BULK ACTION FORM LOGIC ---
+        actionDropdown.addEventListener('change', function() {
+            const action = this.value;
+            // Hide all contextual inputs
+            setupInput.classList.add('d-none');
+            strategyInput.classList.add('d-none');
+            accountInput.classList.add('d-none');
+
+            if (action === 'assign_setup') {
+                setupInput.classList.remove('d-none');
+                setupInput.focus();
+            } else if (action === 'assign_strategy') {
+                strategyInput.classList.remove('d-none');
+                strategyInput.focus();
+            } else if (action === 'assign_account') { 
+                accountInput.classList.remove('d-none');
+                accountInput.focus();
+            }
+        });
+
+        executeBtn.addEventListener('click', function() {
+            const action = actionDropdown.value;
+            const selectedCount = document.querySelectorAll('tbody .trade-checkbox:checked').length;
+
+            if (!action) return alert("Please select an action.");
+            if (selectedCount === 0) return alert("No trades selected.");
+
+            // Merge Validation
+            if (action === 'merge') {
+                if (selectedCount < 2) return alert("Select at least two trades to merge.");
+                if (!validateMergeSymbols()) return alert("⚠️ Merge Blocked: Multiple symbols detected.");
+            }
+
+            // Contextual Validations
+            if (action === 'assign_setup' && !setupInput.value.trim()) return alert("Enter setup name.");
+            if (action === 'assign_strategy' && !strategyInput.value.trim()) return alert("Enter strategy name.");
+            if (action === 'assign_account' && !accountInput.value) return alert("Please select an account."); 
+            
+            // Delete Confirmation
+            if (action === 'delete' && !confirm(`⚠️ DANGER: Permanent delete ${selectedCount} trades?`)) return;
+
+            actionTypeHidden.value = action;
+            bulkForm.submit();
+        });
+
+        function validateMergeSymbols() {
+            const selectedBoxes = document.querySelectorAll('.trade-checkbox:checked');
+            const headers = Array.from(document.querySelectorAll('thead th'));
+            const uIndex = headers.findIndex(th => th.innerText.trim().toUpperCase() === 'UNDERLYING');
+            
+            if (uIndex === -1) return true;
+
+            let tickers = [];
+            selectedBoxes.forEach(cb => {
+                tickers.push(cb.closest('tr').cells[uIndex].innerText.trim());
+            });
+
+            return !tickers.some(t => t !== tickers[0]);
+        }
+    });
+</script>
+
+{% endblock %}

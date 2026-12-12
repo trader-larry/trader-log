@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{#- One level deeper than the links: pages you reach by clicking an item
+    (a day, a symbol, a trade...). Their addresses depend on what you pick,
+    so they are shown as plain text, not links. -#}
+{% macro deeper(items) %}
+<div class="list-group-item sitemap-deeper border-0 pt-0 pb-2 ps-5 small">
+    {% for icon, label, hint in items %}
+    <div class="text-muted"><i class="fas fa-level-up-alt fa-rotate-90 me-2"></i><i class="fas {{ icon }} me-1"></i>{{ label }}{% if hint %} <span class="fst-italic">({{ hint }})</span>{% endif %}</div>
+    {% endfor %}
+</div>
+{% endmacro %}
+{% block filter_bar %}{% endblock %}
+{% block content %}
+<div class="container mt-4 mb-5"> 
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2><i class="fas fa-sitemap me-2 text-secondary"></i>Application Sitemap</h2>
+    </div>
+    <p class="text-muted small mb-4">Indented grey items are the next level down. There is one of each for every day, week, symbol, strategy or trade you click on the page above it, so they are not links here.</p>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Trading Activity</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('dashboard') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard
+                    </a>
+                    {{ deeper([('fa-file-invoice-dollar', 'Trade Detail', 'one per trade')]) }}
+                    <a href="{{ url_for('reports_overview') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-chart-line me-2 text-primary"></i>Overview
+                    </a>
+                    <a href="{{ url_for('reports_calendar') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar-alt me-2 text-primary"></i>Calendar
+                    </a>
+                    {{ deeper([('fa-calendar-day', 'Daily Detail', 'one per day')]) }}
+                </div>
+            </div>
+            <div class="card shadow-sm border-0 mt-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">Dividends</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('reports_dividend') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-hand-holding-usd me-2 text-warning"></i>Dividend Performance
+                    </a>
+                    {{ deeper([('fa-calendar-alt', 'Dividend Monthly', 'one per month')]) }}
+                    <a href="{{ url_for('dividend_yield_tracker') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-percent me-2 text-warning"></i>Dividend Yield Tracker
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Analytics & Reports</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('reports_open_positions') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-door-open me-2 text-success"></i>Open Positions
+                    </a>
+                    {{ deeper([('fa-file-invoice-dollar', 'Trade Detail', 'one per trade')]) }}
+                    <a href="{{ url_for('reports_daily') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar-day me-2 text-success"></i>Daily Performance
+                    </a>
+                    {{ deeper([('fa-calendar-day', 'Daily Detail', 'one per day')]) }}
+                    <a href="{{ url_for('reports_weekly') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar-week me-2 text-success"></i>Weekly Performance
+                    </a>
+                    {{ deeper([('fa-calendar-week', 'Weekly Detail', 'one per week')]) }}
+                    <a href="{{ url_for('reports_monthly') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar-check me-2 text-success"></i>Monthly Performance
+                    </a>
+                    {{ deeper([('fa-calendar-check', 'Monthly Detail', 'one per month')]) }}
+                    <a href="{{ url_for('reports_monthly_recap') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar-check me-2 text-success"></i>Monthly Recap
+                    </a>
+                    <a href="{{ url_for('reports_yearly') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar me-2 text-success"></i>Yearly Performance
+                    </a>
+                    <a href="{{ url_for('reports_annual_recap') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-calendar me-2 text-success"></i>Annual Recap
+                    </a>                    
+                    <a href="{{ url_for('reports_symbol') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tags me-2 text-success"></i>Symbol Performance
+                    </a>
+                    {{ deeper([('fa-tags', 'Symbol Detail', 'one per symbol')]) }}
+                    <a href="{{ url_for('reports_strategy') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-chess-knight me-2 text-success"></i>Strategy Performance
+                    </a>
+                    {{ deeper([('fa-chess-knight', 'Strategy Detail', 'one per strategy')]) }}
+                    <a href="{{ url_for('reports_tag') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-hashtag me-2 text-success"></i>Tag Performance
+                    </a>
+                    {{ deeper([('fa-hashtag', 'Tag Detail', 'one per tag')]) }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">Account Management</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('trading_accounts') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-university me-2 text-secondary"></i>Manage All Accounts
+                    </a>
+                    <div class="ps-3 bg-light">
+                        <a href="{{ url_for('trading_accounts') }}" class="list-group-item list-group-item-action small border-0 bg-transparent">
+                            <i class="fas fa-upload me-2 text-muted"></i>Upload CSV Data
+                        </a>
+                        <a href="{{ url_for('add_manual_execution') }}" class="list-group-item list-group-item-action small border-0 bg-transparent">
+                            <i class="fas fa-keyboard me-2 text-muted"></i>Add Manual Execution
+                        </a>
+                        <a href="{{ url_for('trading_accounts') }}" class="list-group-item list-group-item-action small border-0 bg-transparent">
+                            <i class="fas fa-history me-2 text-muted"></i>View Account History
+                        </a>
+                    </div>
+                    
+                    {% if current_user.is_admin %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-user-shield me-2 text-primary"></i>Admin User Management
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('manage_strategies') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tags me-2 text-warning"></i>Rename Strategies
+                    </a>
+                    <a href="{{ url_for('faq') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-question-circle me-2 text-info"></i>FAQ & Help
+                    </a>
+                    <a href="{{ url_for('debug_performance') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-tachometer-alt me-2 text-danger"></i>Performance Monitor
+                    </a>
+                    <a href="{{ url_for('sitemap') }}" class="list-group-item list-group-item-action active">
+                        <i class="fas fa-sitemap me-2"></i>Sitemap
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="list-group-item list-group-item-action text-danger">
+                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    /* Unlinked next-level items: quiet and not clickable */
+    .sitemap-deeper { background: transparent; cursor: default; }
+    body[data-theme="dark"] .sitemap-deeper .text-muted { color: #9aa0a6 !important; }
+</style>
+{% endblock %}

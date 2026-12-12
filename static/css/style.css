@@ -1,0 +1,1146 @@
+/* ==========================================================================
+   1. GLOBAL LAYOUT & UTILITIES
+   ========================================================================== */
+:root {
+    --bg-light: #f8f9fa;
+    --win-green: rgba(25, 135, 84, 0.8);
+    --loss-red: rgba(220, 53, 69, 0.8);
+    --merged-bg: #d1e7dd;
+    --text-muted: #595c5f; 
+}
+
+body { background-color: var(--bg-light);
+    padding-bottom: 70px; /* Prevents content from being hidden behind the fixed footer */
+}
+
+.container { 
+    max-width: 1920px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    width: 95% !important;
+}
+
+.text-success-bold { color: #28a745 !important; font-weight: bold; }
+.text-danger-bold { color: #dc3545 !important; font-weight: bold; }
+
+.date-column { white-space: nowrap !important; min-width: 100px; }
+
+#symbol-chart-area, #monthly-chart-area, #chart-area {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.btn-sm {
+    min-width: 125px;
+}
+
+/* --- Form Select (Dropdown) Dark Mode --- */
+
+body[data-theme="dark"] .form-select {
+    background-color: #1a1d21 !important;
+    color: #ffffff !important;
+    border: 1px solid #444 !important;
+    
+    /* This replaces the default black arrow with a white one */
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.75rem center !important;
+    background-size: 16px 12px !important;
+}
+
+/* Focus state to match your blue highlights */
+body[data-theme="dark"] .form-select:focus {
+    border-color: #3498db !important;
+    box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25) !important;
+    outline: 0;
+}
+
+/* Style the actual options list (Browser dependent, but helps in Chrome/Edge) */
+body[data-theme="dark"] .form-select option {
+    background-color: #1a1d21;
+    color: #ffffff;
+}
+
+/* The shared container style for top navbar and Filter Bar */
+.custom-card-container {
+    margin-bottom: 30px; 
+    padding: 15px 15px 15px 15px; 
+    background-color: #ffffff; /* Default Light Mode */
+    border: 1px solid #dee2e6; /* Standard light border */
+    border-radius: 8px; 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: background-color 0.3s ease; /* Smooth transition */
+}
+
+/* Base style for the 4 stat cards */
+.stat-card {
+    background-color: #ffffff;
+    border: 1px solid #dee2e6; /* Standard light border */
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+/* Dark Mode override - Matches your #05070a theme */
+body.dark-mode .stat-card {
+    background-color: #0a0c0f; /* Slightly lighter than #05070a to "pop" */
+    border: 1px solid #444;    /* Your requested 1px #444 border */
+    box-shadow: 0 4px 6px rgba(0,0,0,0.4) !important;
+}
+
+/* Dark Mode Colors */
+[data-theme="dark"] {
+    --bg-color: #05070a;
+    --text-color: #e0e0e0;
+    --card-bg: #0a0c0f;
+    --border-color: #444;
+    --text-muted: #9da5ad;
+}
+
+/* Handle the text inside the containers */
+body[data-theme="dark"] .custom-card-container, 
+body[data-theme="dark"] .custom-card-container .account-label {
+    color: var(--text-color) !important;
+}
+
+body[data-theme="dark"] {
+    background-color: var(--bg-color) !important;
+    color: var(--text-color) !important;
+}
+
+/* This targets standard cards, but ignores cards with specific color utilities */
+body[data-theme="dark"] .card:not(.bg-primary):not(.bg-success):not(.bg-danger) {
+    background-color: var(--card-bg) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-color) !important;
+}
+
+/* This handles just the Filter boxes */
+[data-theme="dark"] .custom-card-container {
+    background-color: #0a0c0f !important; /* Slightly lighter than the body for depth */
+    border: 1px solid #444 !important;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.4) !important;
+}
+
+/* Dark Mode Overrides */
+body[data-theme="dark"] .custom-card-container {
+    background-color: #0a0c0f !important;
+    border: 1px solid #444;
+}
+
+/* --- Targeted Journal Content (Internal Only) --- */
+
+/* 1. Target the Badges/Tags - specific to their class but only in dark mode */
+body[data-theme="dark"] .custom-card-container .badge.bg-light {
+    background-color: #2c3036 !important;
+    color: #e0e0e0 !important;
+    border: 1px solid #444 !important;
+}
+
+/* 2. Style the form inputs and textareas specifically */
+body[data-theme="dark"] .custom-card-container .form-control {
+    background-color: #1a1d21 !important;
+    color: #ffffff !important;
+    border: 1px solid #444 !important;
+}
+
+/* 3. The "Previous Entries" box - targeting by its utility classes */
+body[data-theme="dark"] .custom-card-container .bg-light.rounded.shadow-sm.border {
+    background-color: #0d0f12 !important;
+    color: #e0e0e0 !important;
+    border-color: #333 !important;
+}
+
+/* 4. Make the close 'X' on badges visible in the dark */
+body[data-theme="dark"] .custom-card-container .btn-close {
+    filter: invert(1) brightness(2);
+}
+
+/* 5. Muted helper text */
+body[data-theme="dark"] .custom-card-container .form-text,
+body[data-theme="dark"] .custom-card-container .text-muted {
+    color: #9da5ad !important;
+}
+
+/* Ensure tables and list items also flip */
+body[data-theme="dark"] .table, 
+body[data-theme="dark"] .list-group-item {
+    background-color: var(--card-bg) !important;
+    color: var(--text-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+/* Dark Mode Table & Header Fixes */
+body[data-theme="dark"] #trade-table thead th,
+body[data-theme="dark"] thead[style*="sticky"] th {
+    background-color: #0a0c0f !important;
+    color: #e0e0e0 !important;
+    border-bottom: 2px solid #444 !important;
+    box-shadow: inset 0 -1px 0 #444;
+}
+
+/* Fix Striping for Dark Mode */
+body[data-theme="dark"] .table-bordered > tbody > tr:nth-of-type(even):not(.row-merged) td { 
+    background-color: #0a0c0f !important; 
+}
+body[data-theme="dark"] .table-bordered > tbody > tr:nth-of-type(odd):not(.row-merged) td { 
+    background-color: #1a1d21 !important; 
+}
+
+/* Dark Mode Calendar Fixes */
+body[data-theme="dark"] .calendar-month,
+body[data-theme="dark"] .blank-day,
+body[data-theme="dark"] .day-of-week {
+    background-color: #0a0c0f !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+
+body[data-theme="dark"] .day-cell {
+    border-color: #444 !important;
+}
+
+body[data-theme="dark"] .day-number {
+    color: #bbb !important;
+}
+
+/* Specific overrides for the weekly summary column in dark mode */
+body[data-theme="dark"] .weekly-total-cell {
+    background-color: #1a1d21 !important; /* Slightly lighter than the black background for subtle depth */
+    border-left: 1px solid #333 !important;
+}
+
+/* Enhancing the muted text readability */
+body[data-theme="dark"] .weekly-total-cell .text-muted {
+    color: #999 !important; /* Lighter than default muted for better contrast */
+}
+
+/* Ensuring the "Week X" italics pop slightly more */
+body[data-theme="dark"] .weekly-total-cell span[style*="font-style: italic"] {
+    color: #bbb !important;
+}
+
+/* Maintain P&L visibility on colored cells */
+body[data-theme="dark"] .day-cell.bg-success, 
+body[data-theme="dark"] .day-cell.bg-danger {
+    filter: brightness(0.8); /* Softens the intensity for dark mode eyes */
+}
+
+/* Force text-muted to follow the theme variables */
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+body[data-theme="dark"] .btn-outline-dark {
+    color: #e0e0e0 !important;
+    border-color: #e0e0e0 !important;
+}
+
+/* Direct ID targeting to override plugin/bootstrap defaults */
+body[data-theme="dark"] #reportrange {
+    background-color: #1a1d21 !important;
+    border: 1px solid #444 !important;
+}
+
+/* Specifically targeting the text and icon inside the Date Range Picker */
+body[data-theme="dark"] #reportrange span,
+body[data-theme="dark"] #reportrange i {
+    color: #e0e0e0 !important;
+}
+
+body[data-theme="dark"] .custom-filter-input,
+body[data-theme="dark"] .form-select-sm,
+body[data-theme="dark"] .dropdown-toggle {
+    background-color: #1a1d21 !important; /* Deep charcoal */
+    color: #e0e0e0 !important;           /* Off-white text */
+    border-color: #444 !important;        /* Subtle border */
+}
+
+/* Keep the dropdown menus dark as well */
+body[data-theme="dark"] .dropdown-menu {
+    background-color: #1a1d21;
+    border: 1px solid #444;
+    color: #e0e0e0;
+}
+
+body[data-theme="dark"] .form-check-label {
+    color: #e0e0e0;
+}
+
+/* Date Range Picker Specific Styling  */
+
+/* 1. Main Container & Preset Ranges (Left side list) */
+body[data-theme="dark"] .daterangepicker {
+    background-color: #1a1d21 !important;
+    border: 1px solid #444 !important;
+    color: #e0e0e0 !important;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+}
+
+/* 2. The Calendar background */
+body[data-theme="dark"] .daterangepicker .calendar-table {
+    background-color: #1a1d21 !important;
+    border: 1px solid #1a1d21 !important;
+}
+
+/* 3. Individual Day Cells & Month Headers */
+body[data-theme="dark"] .daterangepicker td.available, 
+body[data-theme="dark"] .daterangepicker th.month {
+    background-color: #1a1d21 !important;
+    color: #e0e0e0 !important;
+}
+
+/* 4. Hover effect on Days and Preset List items */
+body[data-theme="dark"] .daterangepicker td.available:hover,
+body[data-theme="dark"] .daterangepicker .ranges li:hover {
+    background-color: #333 !important;
+    color: #fff !important;
+}
+
+/* 5. "Off" days (days from the previous/next month) */
+body[data-theme="dark"] .daterangepicker td.off {
+    background-color: #15171a !important;
+    color: #555 !important;
+}
+
+/* 6. The Selected Range (Start/End dates) */
+body[data-theme="dark"] .daterangepicker td.active, 
+body[data-theme="dark"] .daterangepicker td.active:hover {
+    background-color: #0d6efd !important; /* Your primary blue */
+    color: #fff !important;
+}
+
+/* 7. The Preset Range List (Left Side) */
+body[data-theme="dark"] .daterangepicker .ranges li {
+    background-color: #1a1d21 !important;
+    color: #b0b0b0 !important;
+    border: none;
+}
+
+/* 8. Fix the little triangle arrow at the top */
+body[data-theme="dark"] .daterangepicker:before {
+    border-bottom: 7px solid #444 !important;
+}
+body[data-theme="dark"] .daterangepicker:after {
+    border-bottom: 6px solid #1a1d21 !important;
+}
+
+/* 9. Header Buttons (Arrows for next/prev month) */
+body[data-theme="dark"] .daterangepicker .calendar-table .next span, 
+body[data-theme="dark"] .daterangepicker .calendar-table .prev span {
+    border-color: #e0e0e0 !important;
+}
+
+/* 1. The Dropdown Menu Container */
+body[data-theme="dark"] .dropdown-menu {
+    background-color: #1a1d21 !important;
+    border: 1px solid #444 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* 2. The Individual Items */
+body[data-theme="dark"] .dropdown-item {
+    color: #e0e0e0 !important;
+    background-color: transparent; /* Ensures no weird white backgrounds */
+}
+
+/* 3. Hover & Active States */
+body[data-theme="dark"] .dropdown-item:hover,
+body[data-theme="dark"] .dropdown-item:focus {
+    background-color: #333 !important; /* Subtle highlight */
+    color: #ffffff !important;
+}
+
+/* 4. The Divider (if you have lines between items) */
+body[data-theme="dark"] .dropdown-divider {
+    border-top: 1px solid #444 !important;
+}
+
+/* 5. Special Fix for Navbar Icons/Text */
+body[data-theme="dark"] .nav-link.dropdown-toggle {
+    color: #e0e0e0 !important;
+}
+
+/* --- Dark Mode Table Overrides --- */
+
+/* 1. Main Header Sticky Background */
+body[data-theme="dark"] #trade-table thead th,
+body[data-theme="dark"] .table thead th,
+body[data-theme="dark"] thead[style*="sticky"] th {
+    background-color: #1a1d21 !important; /* Deep charcoal header */
+    color: #ffffff !important;
+    border-bottom: 2px solid #444 !important;
+    box-shadow: inset 0 -1px 0 #444;
+}
+
+/* 2. Striping: Even Rows */
+body[data-theme="dark"] .table-bordered > tbody > tr:nth-of-type(even):not(.row-merged):not(.row-child):not(.is-expanded) td { 
+    background-color: #16191c !important; /* Slightly lighter charcoal */
+    color: #e0e0e0;
+    border-color: #444 !important;
+}
+
+/* 3. Striping: Odd Rows */
+body[data-theme="dark"] .table-bordered > tbody > tr:nth-of-type(odd):not(.row-merged):not(.row-child):not(.is-expanded) td { 
+    background-color: #0d0f12 !important; /* Very dark/near black */
+    color: #e0e0e0;
+    border-color: #444 !important;
+}
+
+/* Dark mode Hold highlight matching the Dividend pie chart legend */
+body[data-theme="dark"] .table-bordered > tbody > tr > td.hold-cell {
+    background-color: #3d3200 !important;
+    color: #ffecb5 !important;
+}
+
+/* Dark mode Hold text highlight for Dividend table */
+body[data-theme="dark"] .hold-cell {
+    color: #ffecb5 !important;
+    font-weight: bold !important;
+}
+
+/* Light mode Hold text highlight for Dividend table */
+body:not([data-theme="dark"]) .hold-cell {
+    color: #856404 !important; /* Dark amber/brown that stands out on striped rows */
+    font-weight: bold !important;
+}
+
+/* Persistent PnL colors across light & dark themes */
+.pnl-pos {
+    color: #25a062 !important; /* Crisp Green */
+}
+
+.pnl-neg {
+    color: #ea4335 !important; /* Crisp Red */
+}
+
+body[data-theme="dark"] .table tfoot td {
+    background-color: #1a1d21 !important;
+    color: #ffffff;
+    border-top: 2px solid #444 !important;
+}
+
+/* 4. Merged Rows in Dark Mode */
+body[data-theme="dark"] tr.row-merged td {
+    background-color: #1c2a24 !important; /* Muted dark green tint to match --merged-bg feel */
+    color: #a0a0a0 !important;
+    border-color: #444 !important;
+}
+
+/* 5. Hover effect for regular rows */
+body[data-theme="dark"] .table tbody tr:hover td {
+    background-color: #252a30 !important; /* Highlight color when hovering */
+}
+
+/* --- Trade Detail Table Dark Mode --- */
+
+/* Target regular cells EXCEPT those in merged or child rows */
+body[data-theme="dark"] .table-bordered td:not(.row-merged td):not(.row-child td) {
+    background-color: #0a0c0f !important;
+    color: #e0e0e0;
+    border-color: #444 !important;
+}
+
+/* Re-assert your Merged Row colors to be safe */
+body[data-theme="dark"] tr.row-merged td {
+    background-color: #1c2a24 !important; 
+    color: #a0a0a0;
+}
+
+/* 2. Specific fix for th (table headers) to ensure no white bleed */
+body[data-theme="dark"] .table th {
+    background-color: #1a1d21 !important; /* Slightly lighter charcoal for headers */
+    color: #9da5ad !important; /* Muted label look */
+    font-weight: 600;
+}
+
+/* 3. Style the Inputs and Selects inside the table */
+body[data-theme="dark"] .table .form-select,
+body[data-theme="dark"] .table .form-control {
+    background-color: #1a1d21 !important;
+    color: #ffffff !important;
+    border: 1px solid #444 !important; /* Keeping your blue border highlight */
+}
+
+/* 4. Fix the Tag Badges (bg-light fix) */
+body[data-theme="dark"] .table .badge.bg-light {
+    background-color: #2c3036 !important;
+    color: #e0e0e0 !important;
+    border-color: #444 !important;
+}
+
+/* 5. Adjust the "Danger Zone" row */
+body[data-theme="dark"] .table-danger,
+body[data-theme="dark"] .table-danger th,
+body[data-theme="dark"] .table-danger td {
+    background-color: #2c0b0e !important; /* Very dark muted red */
+    color: #ff8080 !important;
+    border-color: #5c191e !important;
+}
+
+/* 1. Default (Light Mode) */
+.chart-dark { 
+    border: 1px solid #444444;
+    display: none !important; 
+}
+.chart-light { 
+    border: 1px solid #444444;
+    display: block !important; 
+}
+
+/* 2. Dark Mode (The fix is right here) */
+body[data-theme="dark"] .chart-light { 
+    display: none !important; 
+}
+
+body[data-theme="dark"] .chart-dark { 
+    display: block !important; 
+}
+
+/* ==========================================================================
+   2. TABLES (Main Trade Log)
+   ========================================================================== */
+.table th {
+    padding: 10px 5px !important;
+    vertical-align: middle;
+    text-align: center !important; 
+    font-weight: 700;
+    white-space: nowrap; 
+}
+
+.table tbody td {
+    text-align: center !important; 
+    vertical-align: middle;
+}
+
+/* Header Sticky logic */
+#trade-table thead th {
+    position: sticky;
+    top: 0;
+    background-color: #ffffff;
+    z-index: 10;
+    box-shadow: inset 0 -1px 0 #dee2e6;
+}
+
+/* Ensures the sticky header doesn't have transparency or missing borders when scrolling */
+thead[style*="sticky"] th {
+    background-color: #f8f9fa; /* Match the header color */
+    border-bottom: 2px solid #dee2e6 !important;
+    box-shadow: inset 0 -1px 0 #dee2e6;
+}
+
+/* Striping & Merged Logic */
+.table-bordered > tbody > tr:nth-of-type(even):not(.row-merged) td { background-color: #e6f3ff !important; }
+.table-bordered > tbody > tr:nth-of-type(odd):not(.row-merged) td { background-color: white !important; }
+.table-bordered > thead > tr > th { background-color: #e6f3ff !important; }
+
+tr.row-merged td {
+    background-color: var(--merged-bg) !important; 
+    color: #6c757d !important;
+}
+
+tr.row-merged:hover td {
+    background-color: #e9ecef !important; /* Slightly darker on hover */
+}
+
+/* Expanded Group Logic */
+.row-child td {
+    background-color: #fff9c4 !important;
+    box-shadow: inset 0 0 0 9999px #fff9c4 !important;
+    font-size: 0.85rem;
+    color: #444;
+}
+
+/* Accent line for children */
+.row-child td:first-child {
+    padding-left: 2rem !important;
+}
+
+.row-parent.is-expanded td {
+    background-color: #8cc5ff !important; 
+    box-shadow: inset 0 0 0 9999px #8cc5ff !important;
+    font-weight: normal !important; 
+}
+
+/* 1. Set the height of the scroll box */
+.table-scroll-container {
+    /* 65% of the viewport height is usually the "goldilocks" zone 
+    that leaves enough room for navbars and filters above and below. */
+    max-height: 70vh; 
+    overflow-y: auto;
+    position: relative;
+}
+
+/* 2. Make the header row stay at the top while scrolling */
+#trade-table thead th {
+    position: sticky;
+    top: 0;
+    background-color: #ffffff; /* Or match your card background */
+    z-index: 10;               /* Keeps it above the body rows */
+    box-shadow: inset 0 -1px 0 #dee2e6; /* Keeps the bottom border visible */
+} 
+
+/* Exception to allow specific alignment in headers and cells despite global center-align */
+.table th.text-end, 
+.table tbody td.text-end {
+    text-align: right !important;
+}
+
+.table th.text-start, 
+.table tbody td.text-start {
+    text-align: left !important;
+}
+
+.table th.text-center, 
+.table tbody td.text-center {
+    text-align: center !important;
+}
+
+/* ==========================================================================
+   3. CALENDAR SYSTEM
+   ========================================================================== */
+
+/* --- Base / Shared Styles --- */
+.calendar-month {
+    margin-bottom: 20px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background-color: #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.calendar-grid-7 {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr); 
+    width: 100%;
+    text-align: center;
+}
+
+.weekly-total-cell {
+    background-color: #f8f9fa; 
+    border-left: 4px solid #fff;
+}
+
+.day-of-week { 
+    font-weight: bold; 
+    color: #6c757d; 
+    border: 1px solid #eee; 
+    background-color: #f8f9fa; 
+}
+
+.day-cell { 
+    border: 1px solid #eee;
+    border-radius: 8px; /* Adjust the pixel value or use rem (e.g., 0.375rem) for roundness */
+    text-align: left; 
+    position: relative; 
+    transition: background-color 0.2s; 
+}
+
+.day-number { 
+    font-weight: bold; 
+    position: absolute; 
+    color: #333; 
+}
+
+.day-pnl { 
+    font-weight: bold; 
+    text-align: center; 
+    line-height: 1.1;
+}
+
+.day-count {
+    text-align: center;
+    line-height: 1;
+}
+
+.blank-day { 
+    background-color: #f8f9fa; 
+}
+
+
+/* ==========================================================================
+   3A. 3-COLUMN LAYOUT (Today, Last 7 Days, This Month, Last Month)
+   ========================================================================== */
+.layout-3col .calendar-month {
+    padding: 15px;
+}
+
+.layout-3col .day-of-week {
+    padding: 8px 0;
+    font-size: 0.85rem;
+}
+
+.layout-3col .day-cell {
+    min-height: 72px;
+    padding: 5px;
+}
+
+.layout-3col .day-number {
+    font-size: 0.85rem;
+    top: 5px;
+    left: 5px;
+}
+
+.layout-3col .day-pnl {
+    font-size: 0.95rem;
+    margin-top: 22px;
+}
+
+.layout-3col .day-count {
+    font-size: 0.75rem;
+    margin-top: 2px;
+}
+
+
+/* ==========================================================================
+   3B. 4-COLUMN LAYOUT (YTD, Last Year, Custom Range)
+   ========================================================================== */
+.layout-4col .calendar-month {
+    padding: 8px;
+}
+
+.layout-4col .day-of-week {
+    padding: 4px 0;
+    font-size: 0.75rem;
+}
+
+.layout-4col .day-cell {
+    min-height: 54px;
+    padding: 2px;
+}
+
+.layout-4col .day-number {
+    font-size: 0.7rem;
+    top: 2px;
+    left: 3px;
+}
+
+.layout-4col .day-pnl {
+    font-size: 0.75rem;
+    margin-top: 15px;
+}
+
+.layout-4col .day-count {
+    font-size: 0.65rem;
+    margin-top: 1px;
+}
+
+/* ==========================================================================
+   WEEKLY TOTAL CELL OVERRIDES
+   ========================================================================== */
+
+/* Resets the PnL margin inside weekly summary cells so it sits right under the week label */
+.weekly-total-cell .day-pnl {
+    margin-top: 2px !important; 
+}
+
+/* 3-Column Spacing */
+.layout-3col .weekly-total-cell .week-label {
+    margin-top: 16px;
+    font-size: 0.75rem;
+    line-height: 1;
+}
+
+/* 4-Column Spacing */
+.layout-4col .weekly-total-cell .week-label {
+    margin-top: 11px;
+    font-size: 0.65rem;
+    line-height: 1;
+}
+
+/* Opacity & Color Logic */
+.day-cell.bg-success { background-color: var(--win-green) !important; }
+.day-cell.bg-danger { background-color: var(--loss-red) !important; }
+
+.bg-success .day-pnl, .bg-danger .day-pnl,
+.bg-success .day-count, .bg-danger .day-count,
+.bg-success .day-number, .bg-danger .day-number,
+.bg-success a, .bg-danger a {
+    color: white !important;
+    text-decoration: none;
+}
+
+/* ==========================================================================
+   4. UI COMPONENTS (Badges, Buttons, Icons)
+   ========================================================================== */
+.badge {
+    display: inline-block;
+    min-width: 85px;             /* Forces all badges to at least this width */
+    padding: 0.5em 0.8em;        /* Increased padding to match button feel */
+    font-size: 0.75rem;          /* Same size as your small buttons */
+    font-weight: 600;            /* Slightly bolder for that "UI" look */
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+    border-radius: 4px;          /* Matches modern button corner radius */
+    text-transform: uppercase;   /* Keeps tags uniform and professional */
+    letter-spacing: 0.02em;      /* Slight spacing for readability */
+    border: 1px solid transparent; 
+}
+
+/* Optional: If you want badges to have the same "depth" as your buttons */
+.badge.shadow-sm {
+    box-shadow: 0 .125rem .25rem rgba(0,0,0,.075)!important;
+}
+
+.toggle-icon {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    /* 1. Force the narrowness */
+    width: 20px !important;     /* Try dropping to 16px or 14px */
+    min-width: 20px !important; /* Add this to prevent it from staying wide */
+    max-width: 20px !important;
+    height: 20px !important;   /* Fixed height */
+    padding: 0 0 6px 0;        /* padding on the BOTTOM only to push the + UP */    
+    background-color: #5f6368;
+    color: white !important;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: bold;   
+    line-height: 0 !important; /* Prevents text height from stretching the box */
+    vertical-align: middle;
+    margin-bottom: 2px;        
+}
+
+/* Trade Checkboxes */
+.trade-checkbox {
+    width: 18px !important;
+    height: 18px !important;
+    cursor: pointer;
+    transform: scale(1.1);
+    margin: 0 10px 0 0 !important;
+    vertical-align: left;
+}
+
+#select-all-checkbox {
+    width: 18px !important;
+    height: 18px !important;
+    cursor: pointer;
+    transform: scale(1.1);
+    margin: 5px 35px 0 0 !important;
+    vertical-align: left;   
+}
+
+/* --- Journal Header & Label Spacing --- */
+
+/* 1. Header Layout: Add breathing room to both sides */
+.custom-card-container .card-header {
+    padding-left: 1.25rem !important;  /* Nudge 'Trade Journal & Review' right */
+    padding-right: 1.25rem !important; /* Nudge 'Save Journal' button left */
+}
+
+/* 2. Form Labels & Helper Text Alignment */
+.custom-card-container .card-body .form-label,
+.custom-card-container .card-body .form-text {
+    padding-left: 0.5rem;
+}
+
+/* 3. Internal padding for the Previous Entries box */
+.custom-card-container .card-body .bg-light.rounded {
+    padding: 1rem 1.25rem !important; /* Top/Bottom and Left/Right */
+}
+
+/* ==========================================================================
+   5. BOTTOM NAVBAR (FOOTER)
+   ========================================================================== */
+.main-footer-nav {
+    background-color: #05070a; 
+    border-top: 1px solid #444;
+    transition: all 0.3s ease;
+}
+
+/* Navbar Mobile Optimization */
+@media (max-width: 576px) {
+    .account-section {
+        width: 100%;
+        justify-content: center !important;
+        margin: 10px 0;
+        display: flex;
+        flex-direction: column; /* Forces vertical stacking of label and button */
+        align-items: center;
+    }
+    
+    .account-label {
+        display: block;
+        width: 100%;
+        text-align: center;
+        margin-bottom: 5px;
+    }
+}
+
+/* ==========================================================================
+   6. MONTHLY RECAP SPECIAL COMPONENT VIEWS
+   ========================================================================== */
+.calendar-grid-7 {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 4px;
+}
+
+.day-cell {
+    min-height: 60px;
+    transition: transform 0.15s ease-in-out;
+}
+
+/* .min-h-chart {
+    min-height: 440px;
+} */
+
+/* Keep your 440px height for larger screens */
+@media (min-width: 992px) {
+    .min-h-chart {
+        min-height: 440px;
+    }
+}
+
+/* Allow it to be flexible or smaller on mobile screens */
+@media (max-width: 991.98px) {
+    .min-h-chart {
+        min-height: auto; /* Or set a smaller height like 250px if needed */
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+}
+
+.pnl-text-sizing {
+    font-size: 0.85rem;
+    letter-spacing: -0.025em;
+}
+
+.fw-black {
+    font-weight: 900;
+}
+
+.tracking-wider {
+    letter-spacing: 0.05em;
+}
+
+.text-transparent {
+    color: transparent !important;
+    user-select: none;
+}
+
+.shadow-inner {
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.04);
+}
+
+.shadow-highlight {
+    transform: scale(1.02);
+    z-index: 2;
+}
+
+/* Dark Mode Extensions syncing directly with your body[data-theme="dark"] settings */
+body[data-theme="dark"] .day-cell:not(.bg-success):not(.bg-danger) {
+    background-color: #111418 !important; /* Step closer to your #0a0c0f card background */
+    color: var(--text-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+body[data-theme="dark"] .day-cell.weekly-total-cell {
+    background-color: #1a1d21 !important;
+    border-color: var(--border-color) !important;
+}
+
+/* Day of week headers matching light and dark modes */
+.day-of-week-header {
+    background-color: var(--bg-light);
+    color: var(--text-muted);
+}
+
+body[data-theme="dark"] .day-of-week-header {
+    background-color: #16191c !important; /* Matches your table header background */
+    color: var(--text-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+/* ==========================================================================
+   6. LEFT SIDEBAR (main navigation)
+   Wide screens (992px and up): fixed on the left, page content moves right.
+   Small screens: hidden; the menu button in the slim top bar slides it in.
+   ========================================================================== */
+:root { --sidebar-width: 230px; --sidebar-collapsed-width: 68px; }
+
+.app-sidebar {
+    --bs-offcanvas-width: var(--sidebar-width);
+    background-color: #ffffff;
+    border-right: 1px solid #dee2e6;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 16px 12px;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.app-brand {
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: #198754; /* same green as the sidebar's report icons (text-success) */
+}
+
+/* Sidebar logo: bigger name, chart icon in a rounded green tile */
+.app-sidebar .app-brand {
+    display: flex;
+    align-items: center;
+    font-size: 1.3rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.app-sidebar .app-brand > i {
+    width: 32px;
+    height: 32px;
+    margin-right: 10px !important;
+    border-radius: 9px;
+    background-color: #198754;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    box-shadow: 0 2px 6px rgba(25, 135, 84, 0.35);
+}
+.app-sidebar .app-sidebar-head { padding: 20px 16px 16px; }
+
+/* Saved alternative ("option E"): a solid green band across the top
+   of the sidebar with white text. To try it, replace the two rules above with:
+   .app-sidebar .app-sidebar-head { background-color: #198754; border-bottom: 0; padding: 20px 16px; }
+   .app-sidebar .app-brand, .app-sidebar .app-brand > i { color: #ffffff !important; }
+   .app-sidebar .app-brand { font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
+   #sidebarCollapseBtn { color: #ffffff; border-color: rgba(255, 255, 255, 0.6); } */
+
+.app-sidebar-nav {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 10px 10px;
+}
+
+.side-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 12px;
+    margin-bottom: 2px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #495057;
+    font-size: 0.95rem;
+    text-align: left;
+    text-decoration: none;
+}
+.side-link:hover { background-color: #e9ecef; color: #212529; }
+.side-link.active { background-color: #0d6efd; color: #ffffff; }
+.side-link.active i { color: #ffffff !important; }
+
+.side-sublink { padding-left: 30px; font-size: 0.9rem; }
+
+.side-group-toggle .side-chevron { font-size: 0.75rem; transition: transform 0.2s ease; }
+.side-group-toggle.collapsed .side-chevron { transform: rotate(-90deg); }
+
+.app-sidebar-foot {
+    padding: 14px 16px 18px;
+    border-top: 1px solid #dee2e6;
+}
+.app-sidebar-foot .btn-sm { min-width: 0; }
+
+.app-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #dee2e6;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+}
+.app-topbar .btn { min-width: 0; }
+
+@media (min-width: 992px) {
+    .app-sidebar.offcanvas-lg {
+        transition: width 0.2s ease;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--sidebar-width);
+        z-index: 1035;
+        background-color: #ffffff !important;
+    }
+    body.has-sidebar .app-main { margin-left: var(--sidebar-width); }
+    body.has-sidebar .main-footer-nav { left: var(--sidebar-width); }
+    body.has-sidebar .app-main { transition: margin-left 0.2s ease; }
+
+    /* Folded down to icons only (the << button at the top of the sidebar).
+       Hovering an icon shows its name. */
+    html.sidebar-collapsed .app-sidebar.offcanvas-lg { width: var(--sidebar-collapsed-width); }
+    html.sidebar-collapsed body.has-sidebar .app-main { margin-left: var(--sidebar-collapsed-width); }
+    html.sidebar-collapsed body.has-sidebar .main-footer-nav { left: var(--sidebar-collapsed-width); }
+    html.sidebar-collapsed .app-sidebar .side-label,
+    html.sidebar-collapsed .app-sidebar .account-label,
+    html.sidebar-collapsed .app-sidebar #activeAccountLabel,
+    html.sidebar-collapsed .app-sidebar .side-chevron { display: none !important; }
+    html.sidebar-collapsed .app-sidebar .app-brand { display: none; }
+    html.sidebar-collapsed .app-sidebar-head { justify-content: center; padding: 18px 8px 12px; }
+    html.sidebar-collapsed #sidebarCollapseBtn i { transform: rotate(180deg); }
+    html.sidebar-collapsed .app-sidebar-nav { padding: 10px 8px; }
+    html.sidebar-collapsed .side-link,
+    html.sidebar-collapsed .side-sublink { justify-content: center; padding: 8px 0; gap: 0; }
+    /* Reports heading becomes a thin divider; its report icons always show */
+    html.sidebar-collapsed .side-group-toggle { display: none; }
+    html.sidebar-collapsed #sideReports {
+        display: block !important;
+        height: auto !important;
+        border-top: 1px solid #dee2e6;
+        border-bottom: 1px solid #dee2e6;
+        margin: 6px 0;
+        padding: 6px 0;
+    }
+    html.sidebar-collapsed .app-sidebar-foot { padding: 12px 8px 16px; }
+    html.sidebar-collapsed .app-sidebar .dropdown-toggle::after { display: none; }
+    html.sidebar-collapsed .app-sidebar #activeAccountDropdown { text-align: center !important; }
+    html.sidebar-collapsed .side-foot-buttons { flex-direction: column; }
+}
+.side-acct-icon { display: none; }
+@media (min-width: 992px) {
+    html.sidebar-collapsed .side-acct-icon { display: inline-block; }
+}
+#sidebarCollapseBtn { min-width: 0; padding: 2px 8px; }
+#sidebarCollapseBtn i { transition: transform 0.2s ease; }
+
+/* Small-screen slide-in panel: same layout as the desktop sidebar */
+@media (max-width: 991.98px) {
+    .app-sidebar .offcanvas-body,
+    .app-sidebar { overflow-y: auto; }
+}
+
+/* Printing (Ctrl+P): leave the menu out and use the full page width */
+@media print {
+    body.has-sidebar .app-main { margin-left: 0 !important; }
+    .main-footer-nav { display: none !important; }
+}
+
+/* Sidebar dark mode */
+body[data-theme="dark"] .app-sidebar,
+body[data-theme="dark"] .app-sidebar.offcanvas-lg,
+body[data-theme="dark"] .app-topbar {
+    background-color: #0a0c0f !important;
+    border-color: #444;
+    color: var(--text-color);
+}
+body[data-theme="dark"] .app-sidebar-head,
+body[data-theme="dark"] .app-sidebar-foot { border-color: #444; }
+body[data-theme="dark"] .app-brand { color: #198754; }
+body[data-theme="dark"] .side-link { color: #c7ccd1; }
+body[data-theme="dark"] .side-link:hover { background-color: #1a1d21; color: #ffffff; }
+body[data-theme="dark"] .side-link.active { background-color: #0d6efd; color: #ffffff; }
+body[data-theme="dark"] .app-sidebar .account-label { color: var(--text-muted) !important; }
+body[data-theme="dark"] .app-sidebar .btn-close { filter: invert(1); }
+body[data-theme="dark"] #sideReports { border-color: #444 !important; }

@@ -1,0 +1,7 @@
+{
+    // The templates put Jinja placeholders like {{ chart_json | safe }} inside
+    // <script> blocks. VS Code reads those as broken JavaScript and shows
+    // false "',' expected" errors in the Problems panel. The app fills the
+    // placeholders before the page reaches the browser, so turn that check off.
+    "html.validate.scripts": false
+}

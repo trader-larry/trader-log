@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{# This empty block hides the filter bar on the login page #}
+{% block filter_bar %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card shadow border-0">
+            <div class="card-body p-5">
+                <h2 class="text-center mb-4">Trader-Log Login</h2>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Username</label>
+                        <input type="text" name="username" class="form-control form-control-lg" required autofocus>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Password</label>
+                        <input type="password" name="password" class="form-control form-control-lg" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold py-2">Sign In</button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
