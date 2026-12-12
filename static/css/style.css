@@ -658,7 +658,135 @@ tr.row-merged:hover td {
 
 
 /* ==========================================================================
-   3A. 3-COLUMN LAYOUT (Today, Last 7 Days, This Month, Last Month)
+   3. PAGE WIDTH FOR SHORT RANGES (1 or 2 months)
+   The whole capture area (title + calendar) is capped and centered, so a single
+   month does not stretch across a wide monitor and Download image / PDF saves
+   just the calendar instead of a wide empty background.
+   ========================================================================== */
+.calendar-capture-layout-1col {
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.calendar-capture-layout-2col {
+    max-width: 1700px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+
+/* ==========================================================================
+   3. 1-MONTH LAYOUT (one large calendar: This Month, Last Month, any 1-month range)
+   ========================================================================== */
+.layout-1col .calendar-month {
+    padding: 20px;
+}
+
+.layout-1col .calendar-header span.fw-bold:first-child {
+    font-size: 1.6rem !important;
+}
+
+.layout-1col .calendar-header .fw-bold {
+    font-size: 1.4rem;
+}
+
+.layout-1col .calendar-header .trade-label {
+    font-size: 1rem !important;
+}
+
+.layout-1col .calendar-grid-7 {
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.layout-1col .day-of-week {
+    padding: 10px 0;
+    font-size: 1rem;
+}
+
+.layout-1col .day-cell {
+    min-height: 118px;
+    padding: 8px;
+}
+
+.layout-1col .day-number {
+    font-size: 1rem;
+    top: 8px;
+    left: 10px;
+}
+
+.layout-1col .day-pnl {
+    font-size: 1.45rem;
+    margin-top: 32px;
+}
+
+.layout-1col .day-count {
+    font-size: 0.95rem;
+    margin-top: 4px;
+}
+
+.layout-1col .weekly-total-cell .week-label {
+    margin-top: 22px;
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+.layout-1col .weekly-total-cell .day-number {
+    font-size: 0.85rem !important;
+}
+
+.layout-1col .weekly-total-cell .day-count {
+    font-size: 0.9rem !important;
+}
+
+
+/* ==========================================================================
+   3. 2-MONTH LAYOUT (two calendars side by side, e.g. a range across a month end)
+   ========================================================================== */
+.layout-2col .calendar-month {
+    padding: 15px;
+}
+
+.layout-2col .calendar-header span.fw-bold:first-child {
+    font-size: 1.35rem !important;
+}
+
+.layout-2col .day-of-week {
+    padding: 8px 0;
+    font-size: 0.9rem;
+}
+
+.layout-2col .day-cell {
+    min-height: 92px;
+    padding: 6px;
+}
+
+.layout-2col .day-number {
+    font-size: 0.9rem;
+    top: 6px;
+    left: 7px;
+}
+
+.layout-2col .day-pnl {
+    font-size: 1.15rem;
+    margin-top: 26px;
+}
+
+.layout-2col .day-count {
+    font-size: 0.8rem;
+    margin-top: 3px;
+}
+
+.layout-2col .weekly-total-cell .week-label {
+    margin-top: 18px;
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
+
+/* ==========================================================================
+   3A. 3-COLUMN LAYOUT (any range covering 3 months)
    ========================================================================== */
 .layout-3col .calendar-month {
     padding: 15px;
@@ -692,7 +820,7 @@ tr.row-merged:hover td {
 
 
 /* ==========================================================================
-   3B. 4-COLUMN LAYOUT (YTD, Last Year, Custom Range)
+   3B. 4-COLUMN LAYOUT (4 or more months: YTD, Last Year, a full year)
    ========================================================================== */
 .layout-4col .calendar-month {
     padding: 8px;

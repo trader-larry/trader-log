@@ -4,11 +4,27 @@
 
 {% block content %}
 
-{# Determine layout: 3 columns for short date ranges, 4 columns for multi-month/year views #}
-{% set is_3col = quick_filter|lower in ['today', 'last_7_days', 'last 7 days', 'this_month', 'this month', 'last_month', 'last month'] %}
+{# Layout follows how many months are shown, whatever filter picked them:
+     1 month   -> one large calendar (layout-1col)
+     2 months  -> two side by side (layout-2col)
+     3 months  -> three per row (layout-3col)
+     4 or more -> four per row, so a full year fits on one screen (layout-4col) #}
+{% set month_total = calendar_months_data|length %}
+{% if month_total <= 1 %}
+    {% set cal_layout, cal_col = 'layout-1col', 'col-12' %}
+{% elif month_total == 2 %}
+    {% set cal_layout, cal_col = 'layout-2col', 'col-lg-6' %}
+{% elif month_total == 3 %}
+    {% set cal_layout, cal_col = 'layout-3col', 'col-lg-4' %}
+{% else %}
+    {% set cal_layout, cal_col = 'layout-4col', 'col-lg-3' %}
+{% endif %}
 
-{# Everything inside calendar-capture goes into the Download image / PDF file. #}
-<div id="calendar-capture">
+{# Everything inside calendar-capture goes into the Download image / PDF file.
+   For one or two months it is capped in width and centered, so the calendar
+   keeps a sensible size on a wide monitor and the saved picture has no wide
+   empty margins around it. #}
+<div id="calendar-capture" class="calendar-capture-{{ cal_layout }}">
 <div class="row align-items-center mb-4">
     <div class="col-3 d-none d-md-block"></div>
 
@@ -30,11 +46,9 @@
     </div>
 </div>
 
-<!-- Dynamic Layout Parent Class: layout-3col VS layout-4col -->
-<div class="row g-4 justify-content-center {{ 'layout-3col' if is_3col else 'layout-4col' }}"> 
+<div class="row g-4 justify-content-center {{ cal_layout }}">
     {% for month_data in calendar_months_data %}
-        <!-- Dynamic Column Width: col-lg-4 VS col-lg-3 -->
-        <div class="{{ 'col-lg-4' if is_3col else 'col-lg-3' }}"> 
+        <div class="{{ cal_col }}">
             <div class="calendar-month h-100 d-flex flex-column">
 
                 <div class="calendar-header mb-3 d-flex justify-content-between align-items-center">
