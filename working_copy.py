@@ -89,9 +89,12 @@ def _save_state():
     os.replace(tmp, _state_file())
 
 
-def _remember_drive():
+def _remember_drive(sha=None):
+    """Note what Drive's copy looks like now. Pass sha when we know it already
+    (we just wrote that file), so we don't read the whole file back from G:,
+    which can take many seconds."""
     _state["drive_sig"] = _file_signature(_paths["drive_db"])
-    _state["drive_sha"] = _sha256(_paths["drive_db"])
+    _state["drive_sha"] = sha or _sha256(_paths["drive_db"])
     _save_state()
 
 
@@ -129,12 +132,15 @@ def _copy_down():
 
 
 def _copy_up():
+    """Copy the local database into Drive. Returns the SHA-256 of what was written."""
     snap = os.path.join(_paths["local_dir"], "upload.db")
     _snapshot(snap)
+    sha = _sha256(snap)  # hash the local file: much faster than reading it back from G:
     part = _paths["drive_db"] + ".saving"
     shutil.copyfile(snap, part)
     os.replace(part, _paths["drive_db"])
     os.remove(snap)
+    return sha
 
 
 def _set_aside_unsaved():
@@ -206,8 +212,7 @@ def start(data_dir):
     if unfinished:
         if not _drive_changed(saved):
             print("Saving changes from last time that hadn't reached Google Drive yet...")
-            _copy_up()
-            _remember_drive()
+            _remember_drive(_copy_up())
             print("Saved.")
         else:
             kept = _set_aside_unsaved()
@@ -259,9 +264,9 @@ def save(reason=""):
                 print("compare the two copies.")
                 print("!" * 70)
                 return False
-            _copy_up()
+            sha = _copy_up()
             _watch["saved_version"] = version
-            _remember_drive()
+            _remember_drive(sha)
             print(f"Saved to Google Drive{(' (' + reason + ')') if reason else ''} "
                   f"at {datetime.datetime.now():%I:%M %p}.")
             return True

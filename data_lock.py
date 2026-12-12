@@ -142,13 +142,30 @@ def _remove_on_window_close():
         HANDLER = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)
 
         def handler(_event):
-            release()
-            return False  # let Windows carry on closing the app
+            # Windows allows only a few seconds here. Save, remove the note, then
+            # end the process ourselves so nothing is left running in the background.
+            try:
+                release()
+            finally:
+                os._exit(0)
 
         _console_handler = HANDLER(handler)
         ctypes.windll.kernel32.SetConsoleCtrlHandler(_console_handler, True)
     except Exception:
         pass
+
+
+def quit_app(delay=1.0):
+    """Save, remove the note and end the app (the in-app Quit button).
+    Unlike closing the black window, this has no time limit."""
+    release()
+
+    def _exit_soon():
+        import time
+        time.sleep(delay)  # let the "closed" page reach the browser first
+        os._exit(0)
+
+    threading.Thread(target=_exit_soon, daemon=True).start()
 
 
 def claim(data_dir):

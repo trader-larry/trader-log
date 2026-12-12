@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block filter_bar %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6">
+        <div class="card shadow border-0">
+            <div class="card-body p-5 text-center">
+                {% if done %}
+                    <h3 class="mb-3"><i class="fas fa-check-circle text-success me-2"></i>Saved and closed</h3>
+                    <p>Trader-Log has saved your data and closed. You can close this browser tab.</p>
+                    <p class="small text-muted mb-0">If your data is in Google Drive, give Drive a minute to finish uploading before you shut down this PC or open the app on another one.</p>
+                {% else %}
+                    <h3 class="mb-3"><i class="fas fa-power-off me-2"></i>Quit Trader-Log?</h3>
+                    <p>This saves your data (to Google Drive, if you use it) and closes the app, including its black window.</p>
+                    <form method="POST">
+                        <button type="submit" class="btn btn-primary btn-lg">Save and quit</button>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-link">Cancel</a>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

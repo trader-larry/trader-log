@@ -2786,6 +2786,23 @@ def settings():
                            data_dir=app_config.DATA_DIR)
 
 
+@app.route('/quit', methods=['GET', 'POST'])
+@login_required
+def quit_app():
+    """Close the app properly: save to Google Drive (if used), then stop.
+    Closing the black window does the same, but Windows only allows a few seconds for it."""
+    if not app.config.get('IS_DESKTOP'):
+        flash("Quit only applies to the desktop app.", "info")
+        return redirect(url_for('dashboard'))
+    if request.method == 'GET':
+        return render_template('quit.html', done=False)
+    import data_lock
+    session.pop('active_account', None)
+    logout_user()
+    data_lock.quit_app()
+    return render_template('quit.html', done=True)
+
+
 @app.route('/logout')
 @login_required
 def logout():
