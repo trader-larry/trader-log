@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block filter_bar %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-lg-6">
+        <div class="card shadow border-0">
+            <div class="card-body p-5">
+                <h3 class="mb-3"><i class="fas fa-check-circle text-success me-2"></i>Google Drive it is</h3>
+                <p>Trader-Log will keep your data in <code>{{ folder }}</code>.</p>
+                <p class="fw-bold">One more step: close the app's black window, then open Trader-Log again.</p>
+                {% if has_data %}
+                    <p>It will open your existing data from Google Drive, so log in with the account you already have.</p>
+                {% else %}
+                    <p>It will then ask you to create your account.</p>
+                {% endif %}
+                <p class="small text-muted mb-0">Remember: open the app on one PC at a time, and after closing it give Google Drive a minute to finish syncing before opening it on another PC.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

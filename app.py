@@ -2505,6 +2505,78 @@ def password_problem(password, confirm):
     return None
 
 
+def data_location_tools():
+    """tools/data_location.py: finds Google Drive and saves the data-folder choice."""
+    try:
+        import data_location
+    except ImportError:
+        import sys
+        sys.path.insert(0, os.path.join(app_config.CODE_DIR, "tools"))
+        import data_location
+    return data_location
+
+
+def set_env_line(env_path, key, value, note):
+    """Add KEY=value to a .env file unless KEY is already set there."""
+    lines = []
+    if os.path.exists(env_path):
+        with open(env_path, "r", encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    if any(l.strip().upper().startswith(key + "=") for l in lines):
+        return False
+    lines += ["", f"# {note}", f"{key}={value}"]
+    with open(env_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines).lstrip("\n") + "\n")
+    return True
+
+
+def drive_info():
+    """What the welcome screen needs to know about Google Drive on this PC."""
+    can_choose = bool(app_config.IS_DESKTOP and os.name == "nt" and not app_config.uses_chosen_data_dir())
+    info = {"can_choose": can_choose, "installed": False, "folder": None, "has_data": False}
+    if not can_choose:
+        return info
+    try:
+        dl = data_location_tools()
+        folder = dl.default_drive_folder()
+        info.update(folder=folder,
+                    installed=os.path.isdir(os.path.dirname(folder)),
+                    has_data=os.path.exists(os.path.join(folder, dl.DB_NAME)))
+    except Exception as exc:
+        print(f"Could not look for Google Drive: {exc}")
+    return info
+
+
+@app.route('/welcome', methods=['GET', 'POST'])
+def welcome():
+    """First start: choose where to keep your data, then create your account."""
+    if owner_exists():
+        return redirect(url_for('login'))
+    drive = drive_info()
+
+    if request.method == 'POST':
+        choice = request.form.get('where', 'local')
+        if choice == 'drive' and drive["can_choose"] and drive["installed"]:
+            dl = data_location_tools()
+            folder = drive["folder"]
+            os.makedirs(folder, exist_ok=True)
+            # Each PC also keeps backups on its own disk, in case something goes wrong in Drive.
+            set_env_line(os.path.join(folder, ".env"), "LOCAL_BACKUP_DIR",
+                         r"%USERPROFILE%\TradingJournal-backups",
+                         "Each PC also keeps backups on its own disk (added by the welcome screen)")
+            dl.save_setting(folder)
+            return render_template('welcome_restart.html', folder=folder, has_data=drive["has_data"])
+
+        if request.form.get('backups_to_drive') and drive["installed"]:
+            backup_dir = os.path.join(os.path.dirname(drive["folder"]), "TradingJournal-backups")
+            set_env_line(os.path.join(app_config.DATA_DIR, ".env"), "BACKUP_DIR", backup_dir,
+                         "Backups go to Google Drive (chosen on the welcome screen)")
+            os.environ["BACKUP_DIR"] = backup_dir
+        return redirect(url_for('register'))
+
+    return render_template('welcome.html', drive=drive, data_dir=app_config.DATA_DIR)
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     # Only the very first account can be created: the owner of this copy.
@@ -2569,7 +2641,7 @@ def login():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
     if not owner_exists():
-        return redirect(url_for('register'))
+        return redirect(url_for('welcome'))
 
     if request.method == 'POST':
         username = request.form.get('username')

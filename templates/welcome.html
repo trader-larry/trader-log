@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block filter_bar %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-7">
+        <div class="card shadow border-0">
+            <div class="card-body p-5">
+                <h2 class="mb-2">Welcome to Trader-Log</h2>
+                <p class="text-muted">Import your broker's trade history and see your results by day, week, month, year, symbol and strategy. Everything stays on your own PC; nothing is sent anywhere.</p>
+                <p class="mb-4">Two quick steps: choose where to keep your data, then create your account.</p>
+
+                <form method="POST">
+                    <h5 class="fw-bold">1. Where should Trader-Log keep your data?</h5>
+
+                    <div class="form-check border rounded p-3 ps-5 mb-2">
+                        <input class="form-check-input" type="radio" name="where" id="whereLocal" value="local" checked>
+                        <label class="form-check-label w-100" for="whereLocal">
+                            <strong>On this PC</strong> (recommended for most people)<br>
+                            <span class="small text-muted">Fast and simple. Kept in <code>{{ data_dir }}</code>, apart from the app, so updates never touch it.</span>
+                        </label>
+                        {% if drive.installed %}
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="backups_to_drive" id="backupsDrive" value="1" checked>
+                            <label class="form-check-label small" for="backupsDrive">Also save my automatic backups to Google Drive</label>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if drive.can_choose %}
+                    <div class="form-check border rounded p-3 ps-5 mb-2 {{ '' if drive.installed else 'opacity-50' }}">
+                        <input class="form-check-input" type="radio" name="where" id="whereDrive" value="drive" {{ '' if drive.installed else 'disabled' }}>
+                        <label class="form-check-label w-100" for="whereDrive">
+                            <strong>In Google Drive</strong> (to use the same trades on more than one PC)<br>
+                            {% if drive.installed %}
+                                <span class="small text-muted">Kept in <code>{{ drive.folder }}</code>. The app works on a fast copy on this PC and saves it back to Drive every couple of minutes and when you close it. Open the app on one PC at a time.</span>
+                                {% if drive.has_data %}
+                                <div class="alert alert-info small mt-2 mb-0">Trader-Log data is already in that Drive folder (from another PC). Choose this to use it here too.</div>
+                                {% endif %}
+                            {% else %}
+                                <span class="small text-muted">Needs <a href="https://www.google.com/drive/download/" target="_blank" rel="noopener">Google Drive for desktop</a> installed and signed in. Install it, then close and reopen Trader-Log to see this option.</span>
+                            {% endif %}
+                        </label>
+                    </div>
+                    {% endif %}
+
+                    <p class="small text-muted mt-2">You can change this later; see the <a href="https://github.com/trader-larry/trader-log/blob/main/docs/USER_GUIDE.md#where-your-data-lives" target="_blank" rel="noopener">user guide</a>.</p>
+
+                    <button type="submit" class="btn btn-primary btn-lg fw-bold mt-2">Next: create my account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
