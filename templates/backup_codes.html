@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block filter_bar %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6">
+        <div class="card shadow border-0">
+            <div class="card-body p-4">
+                <h3 class="mb-3">Your backup codes</h3>
+                <p>If your phone isn't at hand when you log in, type one of these instead of the 6-digit code. Each works once.</p>
+                <p class="fw-bold text-danger">Save them now (print them or keep them somewhere safe). They won't be shown again.</p>
+                <div class="row row-cols-2 g-2 mb-4 font-monospace fs-5 text-center">
+                    {% for c in codes %}<div class="col"><div class="border rounded py-1">{{ c }}</div></div>{% endfor %}
+                </div>
+                <a href="{{ url_for('settings') }}" class="btn btn-primary">I've saved them</a>
+                <button type="button" class="btn btn-outline-secondary ms-2" onclick="window.print()">Print</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

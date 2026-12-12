@@ -7,6 +7,7 @@
 - [Backups](#backups)
 - [Use it on more than one PC (Google Drive)](#use-it-on-more-than-one-pc-google-drive)
 - [When Smart App Control blocks the app](#when-smart-app-control-blocks-the-app)
+- [Password and two-factor login](#password-and-two-factor-login)
 - [Past dividend totals](#past-dividend-totals)
 - [Settings file (.env)](#settings-file-env)
 
@@ -124,6 +125,22 @@ and settings; only the way it starts is different.
 
 To update a PC set up this way, get the newer code (download the ZIP again, or
 **Synchronize Changes** in VS Code) and restart the app.
+
+## Password and two-factor login
+
+Each copy of the app has one owner: the account you create on first start.
+Change your password in **Settings** (the gear button at the bottom of the
+side menu).
+
+**Forgot your password?** Click **Forgot your password?** on the login page.
+You'll be asked to put an empty file named `reset-password.txt` in your data
+folder (this proves you own the PC), then you pick a new password. This also
+turns two-factor login off.
+
+**Two-factor login** is optional and off by default. Turn it on in Settings
+to also be asked for a code from an authenticator app (such as Google
+Authenticator) after your password. You'll get 8 one-time backup codes to use
+if your phone isn't at hand; save them somewhere safe.
 
 ## Past dividend totals
 

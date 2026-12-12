@@ -5,19 +5,19 @@
     <div class="row justify-content-center">
         <div class="col-lg-8">
             <h2 class="mb-4 fw-bold"><i class="bi bi-question-circle me-2 text-primary"></i>Frequently Asked Questions</h2>
-            <p class="text-muted mb-5">Common questions about Trader-Log platform and trade management.</p>
+            <p class="text-muted mb-5">Common questions about using Trader-Log.</p>
 
             <div class="accordion accordion-flush shadow-sm rounded border" id="faqAccordion">
                 
                 <div class="accordion-item">
                     <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
-                            How do I merge multiple executions into one trade?
+                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                            How can I get answers to questions, or make changes to my copy of the app?
                         </button>
                     </h2>
-                    <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                    <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
                         <div class="accordion-body text-muted">
-                            On the dashboard, select the checkboxes for the executions you wish to combine and click the "Merge" button. This is ideal for scaling in or out of positions.
+                            The easiest way is an AI assistant that can read the code. For example, make a project in <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, attach the <a href="https://github.com/trader-larry/trader-log" target="_blank" rel="noopener">Trader-Log code</a> (or your own copy of it), and ask it anything: how a number is worked out, why a trade looks wrong, or to make a change for you. The <a href="https://github.com/trader-larry/trader-log/blob/main/docs/DEVELOPING.md" target="_blank" rel="noopener">developer guide</a> shows how to preview a change before using it.
                         </div>
                     </div>
                 </div>
@@ -25,12 +25,77 @@
                 <div class="accordion-item">
                     <h2 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
-                            What is the difference between an Admin and Demo account?
+                            Where are my trades kept?
                         </button>
                     </h2>
                     <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                         <div class="accordion-body text-muted">
-                            Admin accounts have full control over data uploads and deletions. Demo accounts are restricted to viewing specific trading data without the ability to modify records.
+                            In a database file on your own PC: <code>%APPDATA%\TradingJournal\trading_journal.db</code> (or in your Google Drive, if you moved it there). Nothing is sent anywhere. <a href="{{ url_for('settings') }}">Settings</a> shows the exact folder. It's kept apart from the app, so updating never touches it, and a backup copy is saved every time the app starts.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                            How do I update to a new version?
+                        </button>
+                    </h2>
+                    <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted">
+                            When a new version is out, a banner at the top of the app says so. Close the app, download the new zip, Unblock it (right-click, Properties, Unblock), extract it, and replace the old app folder. Your data stays where it is. Details are in the <a href="https://github.com/trader-larry/trader-log/blob/main/docs/USER_GUIDE.md#updating-to-a-new-version" target="_blank" rel="noopener">user guide</a>.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                            I forgot my password. What now?
+                        </button>
+                    </h2>
+                    <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted">
+                            On the login page, click <strong>Forgot your password?</strong> and follow the steps: you put a small file named <code>reset-password.txt</code> in your data folder, which proves you're the owner of this PC, and then pick a new password. This also turns two-factor login off.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+                            Can I use the same trades on more than one PC?
+                        </button>
+                    </h2>
+                    <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted">
+                            Yes, by keeping your data folder in Google Drive. The app works on a fast local copy and saves it back to Drive every couple of minutes and when you close it. Open the app on one PC at a time. See <a href="https://github.com/trader-larry/trader-log/blob/main/docs/USER_GUIDE.md#use-it-on-more-than-one-pc-google-drive" target="_blank" rel="noopener">the user guide</a>.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq6">
+                            Windows says "Smart App Control blocked an app". Is something wrong?
+                        </button>
+                    </h2>
+                    <div id="faq6" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted">
+                            No. The app is free and isn't code-signed (that costs money every year), and Smart App Control blocks unsigned programs it doesn't know yet. Unblock doesn't help with this one. The <a href="https://github.com/trader-larry/trader-log/blob/main/docs/USER_GUIDE.md#when-smart-app-control-blocks-the-app" target="_blank" rel="noopener">user guide</a> shows a free way to run it from the code instead.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq7">
+                            How do I merge multiple executions into one trade?
+                        </button>
+                    </h2>
+                    <div id="faq7" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted">
+                            On the dashboard, select the checkboxes for the executions you wish to combine and click the "Merge" button. This is ideal for scaling in or out of positions.
                         </div>
                     </div>
                 </div>
