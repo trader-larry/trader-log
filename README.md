@@ -17,10 +17,11 @@ Everything runs on your own PC. Your trades stay in a file on your computer
    **Unblock** at the bottom, and click **OK**.
 3. Right-click the zip and choose **Extract All**. Put the `TraderLog` folder
    somewhere in your own user folder, such as `Documents` (not `Program Files`).
-4. Open the folder and double-click `TraderLog.exe`. A small black window opens
+4. Open the folder right click on 'TraderLog.exe' and then **Properties** then **Send To->Create Shortcut on Desktop** to add a desktop shortcut icon.
+5. Click the desktop 'Trader Log' shortcut icon to start the app or open the folder and double-click `TraderLog.exe`. A small black window opens
    (keep it open while you use the app; close it to quit) and your browser
    opens on the app.
-5. The welcome screen asks where to keep your data (this PC, or Google Drive
+6. The welcome screen asks where to keep your data (this PC, or Google Drive
    to use it on more than one PC), then you create your account.
 
 Nothing else needs installing: Python and everything the app uses are inside
