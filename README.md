@@ -10,7 +10,9 @@ Everything runs on your own PC. Your trades stay in a file on your computer
 ## Download and run
 
 1. Go to the [Releases](https://github.com/trader-larry/trader-log/releases/latest)
-   page and download `TraderLog-vX.Y.Z-windows.zip`.
+   page and download `TraderLog-vX.Y.Z-windows.zip` from the **Assets** list.
+   (Not the green **Code** button or the "Source code" files: those are the
+   code, with no app inside.)
 2. **Unblock it first:** right-click the zip, choose **Properties**, tick
    **Unblock** at the bottom, and click **OK**.
 3. Right-click the zip and choose **Extract All**. Put the `TraderLog` folder
