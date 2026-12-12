@@ -18,7 +18,8 @@ Everything runs on your own PC. Your trades stay in a file on your computer
 4. Open the folder and double-click `TraderLog.exe`. A small black window opens
    (keep it open while you use the app; close it to quit) and your browser
    opens on the app.
-5. Create your account. The first account on a new install owns that copy.
+5. The welcome screen asks where to keep your data (this PC, or Google Drive
+   to use it on more than one PC), then you create your account.
 
 Nothing else needs installing: Python and everything the app uses are inside
 the zip. The app needs internet for live prices and page styling.

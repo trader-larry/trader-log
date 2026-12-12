@@ -61,7 +61,7 @@ zip of your database and keeps the newest 30.
 
 - Default folder: `backups` inside your data folder.
 - To keep copies off this PC, add a line to your `.env` pointing at a synced
-  folder, for example `BACKUP_DIR=G:\My Drive\TraderLog-backups`.
+  folder, for example `BACKUP_DIR=G:\My Drive\TradingJournal-backups`.
 - `LOCAL_BACKUP_DIR=...` keeps a second set on this PC's own disk.
 - `BACKUP_KEEP=60` keeps more; `BACKUP=0` turns backups off.
 
@@ -92,12 +92,16 @@ How the app keeps this fast and safe:
 - If Google Drive isn't running yet, the app says so and stops, instead of
   opening with an empty journal.
 
-**Moving your data to Google Drive** is currently done with the code folder's
-**Run Task > Data: use Google Drive** (see [Making changes](DEVELOPING.md)).
+**On a new install**, the welcome screen asks where to keep your data. Pick
+**In Google Drive** and the app sets it up (close and reopen the app when it
+asks). On a second PC, the welcome screen sees your data already in Drive and
+offers to use it.
+
+**Moving data you already have** into Google Drive is done with the code
+folder's **Run Task > Data: use Google Drive** (see [Making changes](DEVELOPING.md)).
 It makes a safety copy first, copies everything into Drive, checks the copy,
 and points the app at it. **Data: move back to this PC (undo)** reverses it,
-and **Data: where is my data?** shows which folder a PC uses. A setup screen
-inside the app is planned, so this won't need the code folder.
+and **Data: where is my data?** shows which folder a PC uses.
 
 ## When Smart App Control blocks the app
 
