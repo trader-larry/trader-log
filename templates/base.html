@@ -176,6 +176,11 @@
                 <a href="{{ url_for('settings') }}" class="btn btn-sm btn-outline-secondary" title="Settings">
                     <i class="fas fa-cog"></i>
                 </a>
+                {% if config.IS_DESKTOP %}
+                <a href="{{ url_for('quit_app') }}" class="btn btn-sm btn-outline-secondary" title="Quit: save and close the app">
+                    <i class="fas fa-power-off"></i>
+                </a>
+                {% endif %}
                 <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-danger flex-fill" title="Logout">
                     <i class="fas fa-sign-out-alt"></i> <span class="side-label">Logout</span>
                 </a>

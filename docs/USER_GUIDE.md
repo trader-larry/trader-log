@@ -19,7 +19,14 @@ folder, and double-click `TraderLog.exe`. Right-click the exe and choose
 **Send to > Desktop (create shortcut)** for an easy launcher.
 
 The small black window is the app itself. Keep it open (you can minimize it)
-while you use the app in your browser, and close it to quit.
+while you use the app in your browser. Logging out or closing the browser
+leaves the app running.
+
+**To quit**, click the **power button** at the bottom of the side menu, then
+**Save and quit**. It saves your data and closes the black window for you, and
+tells you when it's done. Closing the black window also works, but Windows only
+gives the app a few seconds to finish, so the Quit button is the safer habit,
+especially when your data is in Google Drive.
 
 ## Updating to a new version
 
