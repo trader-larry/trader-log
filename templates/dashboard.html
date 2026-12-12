@@ -2,18 +2,7 @@
 
 {% block content %}
 
-{% if show_2fa_reminder %}
-<div class="alert alert-warning alert-dismissible fade show d-flex justify-content-between align-items-center" role="alert">
-    <div>
-        <strong>Security Recommendation:</strong> 2FA is currently disabled. 
-        <a href="{{ url_for('setup_2fa') }}" class="alert-link">Setup 2FA now.</a>
-    </div>
-    <div style="margin-right: 30px;">
-        <a href="{{ url_for('dismiss_2fa_reminder') }}" class="text-muted small text-decoration-none">Ask me later</a>
-    </div>
-    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-</div>
-{% endif %}
+
 
     <h1 class="text-center">Trade Journal Dashboard</h1>
     <p></p>

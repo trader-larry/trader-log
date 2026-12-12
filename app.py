@@ -44,8 +44,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from flask import send_from_directory
 from flask_migrate import Migrate
 
-import smtplib
-from email.mime.text import MIMEText
 
 def get_date_filters(args):
     qf_name = args.get('quick_filter')
@@ -172,10 +170,7 @@ def log_response(response):
         
     return response
 
-from email.message import EmailMessage
-import smtplib
 
-# (An older, unused copy of send_recovery_email was removed here.)
 
 @app.template_filter('clean_qty')
 def clean_qty(value):
@@ -209,7 +204,8 @@ class User(db.Model, UserMixin):
     # 🟢 NEW: 2FA Columns
     otp_secret = db.Column(db.String(32)) 
     is_2fa_enabled = db.Column(db.Boolean, default=False)
-    recovery_code = db.Column(db.String(6))
+    recovery_code = db.Column(db.String(6))  # old email recovery, no longer used
+    backup_codes = db.Column(db.Text)  # JSON list of hashed one-time codes
 
     # Relationships
     trades = db.relationship('Trade', backref='user', lazy=True)
@@ -234,9 +230,6 @@ class User(db.Model, UserMixin):
         totp = pyotp.totp.TOTP(self.otp_secret)
         return totp.verify(token)
     
-    @property
-    def role_name(self):
-        return "Admin" if self.is_admin else "Subscriber"
 
 class Account(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -1967,32 +1960,6 @@ def apply_global_filters(query, ignore_dates=False, is_dividend_detail=False):
     # ==========================================
     # 0. ACCOUNT & USER FILTERING
     # ==========================================
-    # account_id = request.args.get('account_id')
-    # session_account_name = session.get('active_account', 'ALL')
-    
-    # # 1. ALWAYS filter by current user
-    # query = query.filter(Trade.user_id == current_user.id)
-
-    # # 2. Apply specific account filter logic
-    # if account_id and account_id not in ['all', 'None', '', 'ALL']:
-    #     # If we have an ID in the URL, use it directly
-    #     query = query.filter(Trade.account_id == account_id)
-    # elif session_account_name and session_account_name not in ['all', 'None', '', 'ALL']:
-    #     # If no URL ID, find the ID for the Name in the session
-    #     target_account = Account.query.filter_by(
-    #         name=session_account_name, 
-    #         user_id=current_user.id
-    #     ).first()
-        
-    #     if target_account:
-    #         # We update account_id here so the 'filters' dictionary 
-    #         # at the bottom of the function gets the correct value
-    #         account_id = target_account.id
-    #         query = query.filter(Trade.account_id == account_id)
-
-    # ==========================================
-    # 0. ACCOUNT & USER FILTERING
-    # ==========================================
     # 1. Try URL first, then Session
     # We use the name 'account_id' so the rest of the function doesn't break
     account_id = request.args.get('account_id')
@@ -2500,30 +2467,6 @@ def add_header(response):
     response.headers["Expires"] = "0"
     return response
 
-def send_registration_alert(username):  
-    sender_email = os.getenv('EMAIL_ADDRESS')
-    admin_email = os.getenv('ADMIN_EMAIL') or sender_email
-    
-    app_password = os.getenv('EMAIL_PASS') or os.getenv('EMAIL_PASSWORD')
-
-    if not (app_password and sender_email):
-        print("Mail note: EMAIL_ADDRESS / EMAIL_PASS not set, skipping registration alert.")
-        return
-
-    # Simplified the message to just show the username
-    msg = MIMEText(f"New user registration:\n\nUser: {username}")
-    msg['Subject'] = f"New User: {username}"
-    msg['From'] = sender_email
-    msg['To'] = admin_email
-
-    try:
-        with smtplib.SMTP("smtp.gmail.com", 587) as server:
-            server.starttls()
-            server.login(sender_email, app_password)
-            server.sendmail(sender_email, admin_email, msg.as_string())
-    except Exception as e:
-        print(f"Failed to send email registration alert: {e}")
-
 # --- 3. FLASK ROUTES ---
 
 @app.route('/')
@@ -2537,121 +2480,96 @@ def favicon():
     return send_from_directory(os.path.join(app.root_path, 'static'),
                                'favicon.ico', mimetype='image/vnd.microsoft.icon')
 
+def owner_exists():
+    """Each copy of Trader-Log has one owner: the account made on first start."""
+    return User.query.first() is not None
+
+
+def password_reset_file():
+    """reset-password.txt in the data folder, or None. Also accepts
+    reset-password.txt.txt (Windows hides extensions, so that's easy to make)."""
+    try:
+        for name in os.listdir(app_config.DATA_DIR):
+            if name.lower().startswith("reset-password"):
+                return os.path.join(app_config.DATA_DIR, name)
+    except OSError:
+        pass
+    return None
+
+
+def password_problem(password, confirm):
+    if not password or len(password) < 6:
+        return "Use a password of at least 6 characters."
+    if password != confirm:
+        return "The two passwords don't match."
+    return None
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
-    # Invite codes and the admin username live in .env (see .env.example), not in code.
-    ADMIN_CODE = os.getenv('ADMIN_INVITE_CODE')
-    USER_CODE = os.getenv('USER_INVITE_CODE')
-    PRIMARY_ADMIN = os.getenv('PRIMARY_ADMIN', '')
+    # Only the very first account can be created: the owner of this copy.
+    if owner_exists():
+        return redirect(url_for('login'))
 
     if request.method == 'POST':
-        invite_attempt = request.form.get('invite_code')
         username = request.form.get('username', '').strip()
-        password = request.form.get('password')
-
-        # # 1. Validate Invite Code
-        # if invite_attempt != ADMIN_CODE:
-        #     flash("Invalid Invite Code. Access Denied.", "danger")
-        #     return redirect(url_for('register'))
-
-        # 1. Validate Invite Code
-        # On the desktop app the very first account on a fresh install needs no code:
-        # that person owns this copy of the app.
-        first_desktop_user = app.config.get('IS_DESKTOP') and User.query.first() is None
-        if first_desktop_user:
-            is_std_user = False
-        elif ADMIN_CODE and invite_attempt == ADMIN_CODE:
-            is_std_user = False
-        elif USER_CODE and invite_attempt == USER_CODE:
-            is_std_user = True
-        else:
-            flash("Invalid Invite Code. Access Denied.", "danger")
+        password = request.form.get('password') or ''
+        problem = None if username else "Pick a username."
+        problem = problem or password_problem(password, request.form.get('confirm') or '')
+        if problem:
+            flash(problem, "warning")
             return redirect(url_for('register'))
 
-        # 2. Check if username exists
-        if User.query.filter_by(username=username).first():
-            flash("Username already taken.", "warning")
-            return redirect(url_for('register'))
+        owner = User(username=username, is_admin=True, is_std_user=False,
+                     password_hash=generate_password_hash(password, method='pbkdf2:sha256'))
+        db.session.add(owner)
+        db.session.commit()
+        login_user(owner)
+        session['active_account'] = 'ALL'
+        flash("Your account is ready. Next, add a trading account and upload your trades.", "success")
+        return redirect(url_for('trading_accounts'))
 
-        try:
-            # 3. Create the user
-            hashed_pw = generate_password_hash(password, method='pbkdf2:sha256')
-            
-            # Determine if this user should be an admin
-            # If it's you, True. If it's anyone else using the code, False.
-            is_admin_flag = bool(PRIMARY_ADMIN and username == PRIMARY_ADMIN) or bool(first_desktop_user)
-
-            new_user = User(
-                username=username, 
-                password_hash=hashed_pw,
-                is_admin=is_admin_flag,
-                is_std_user=is_std_user  
-            )
-            db.session.add(new_user)
-            
-            # Flush so new_user gets an ID for the alert system
-            db.session.flush() 
-
-            # 4. Finalize
-            db.session.commit()
-
-            # Every user starts with 'ALL' view
-            session['active_account'] = 'ALL'
-
-            send_registration_alert(new_user.username)
-            
-            flash(f"Registration successful as {new_user.role_name}! Please log in.", "success")
-            return redirect(url_for('login'))
-
-        except Exception as e:
-            db.session.rollback()
-            flash(f"Error during registration: {str(e)}", "danger")
-            return redirect(url_for('register'))
-            
     return render_template('register.html')
 
-# @app.route('/admin/dashboard')
-# @login_required
-# def admin_dashboard():
-#     users = User.query.all()
-#     return render_template('admin_dashboard.html', all_users=users)
 
-@app.route('/admin/dashboard')
-@login_required
-def admin_dashboard():
-    # Only admins are allowed
-    if current_user.is_std_user:
-        return "Access Denied: Admin only.", 403
+@app.route('/reset-password', methods=['GET', 'POST'])
+def reset_password():
+    """Forgot your password? Put reset-password.txt in the data folder and restart.
+    Anyone who can do that can already open the database file, so this gives
+    away nothing extra."""
+    owner = User.query.order_by(User.id).first()
+    if not owner:
+        return redirect(url_for('register'))
+    if not password_reset_file():
+        return render_template('reset_password.html', allowed=False,
+                               data_dir=app_config.DATA_DIR)
 
-    users = User.query.all()
-    return render_template('admin_dashboard.html', all_users=users)
+    if request.method == 'POST':
+        password = request.form.get('password') or ''
+        problem = password_problem(password, request.form.get('confirm') or '')
+        if problem:
+            flash(problem, "warning")
+            return redirect(url_for('reset_password'))
+        owner.password_hash = generate_password_hash(password, method='pbkdf2:sha256')
+        owner.is_2fa_enabled = False
+        owner.otp_secret = None
+        owner.backup_codes = None
+        db.session.commit()
+        try:
+            os.remove(password_reset_file())
+        except (OSError, TypeError):
+            pass
+        flash("Password changed and two-factor login turned off. Log in with your new password.", "success")
+        return redirect(url_for('login'))
 
-@app.route('/delete_user/<int:user_id>', methods=['POST'])
-@login_required
-def delete_user(user_id):
-    # 🟢 Better Check: Only allow if it's YOU (the admin)
-    # If your username is 'admin', use that check here
-    if current_user.id != 1: 
-        return "Unauthorized", 403
-
-    user_to_delete = User.query.get_or_404(user_id)
-
-    if user_to_delete.id == current_user.id:
-        flash("You cannot delete yourself!", "warning")
-        return redirect(url_for('admin_dashboard'))
-
-    # Because of the 'cascade' in the Model, this one line now 
-    # safely deletes all their trades and accounts too.
-    db.session.delete(user_to_delete)
-    db.session.commit()
-    
-    flash(f"User {user_to_delete.username} and all their data deleted.", "success")
-    return redirect(url_for('admin_dashboard'))
+    return render_template('reset_password.html', allowed=True, username=owner.username)
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard'))
+    if not owner_exists():
+        return redirect(url_for('register'))
 
     if request.method == 'POST':
         username = request.form.get('username')
@@ -2685,10 +2603,10 @@ def verify_2fa():
         return redirect(url_for('login'))
 
     if request.method == 'POST':
-        token = request.form.get('token')
+        token = (request.form.get('token') or '').strip()
         user = User.query.get(user_id)
         
-        if user and user.verify_totp(token):
+        if user and (user.verify_totp(token) or use_backup_code(user, token)):
             # SUCCESS: Clear the temp session and log them in for real
             session.pop('temp_2fa_user_id')
             login_user(user)
@@ -2730,79 +2648,71 @@ def enable_2fa():
     token = request.form.get('token')
     if current_user.verify_totp(token):
         current_user.is_2fa_enabled = True
+        codes = new_backup_codes(current_user)
         db.session.commit()
-        flash("2FA has been enabled on your account!", "success")
-        return redirect(url_for('dashboard'))
+        flash("Two-factor login is on.", "success")
+        return render_template('backup_codes.html', codes=codes)
     
     flash("Invalid code. Please try scanning the QR code again.", "danger")
     return redirect(url_for('setup_2fa'))
 
-import random
+def new_backup_codes(user, count=8):
+    """Make one-time backup codes for when the authenticator app isn't at hand.
+    Only their hashes are stored; the codes are shown once."""
+    import secrets
+    codes = [secrets.token_hex(4) for _ in range(count)]
+    user.backup_codes = json.dumps([generate_password_hash(c, method='pbkdf2:sha256') for c in codes])
+    return codes
 
-@app.route('/request-recovery')
-def request_recovery():
-    # 1. Generate a 6-digit numeric string
-    code = f"{random.randint(100000, 999999)}"
-    
-    # 2. Save it on the owner's account
-    user = User.query.filter_by(is_admin=True).order_by(User.id).first()
-    if user:
-        user.recovery_code = code
-        db.session.commit()
-        
-        # 3. Send the email (reusing your existing mail setup)
-        email_sent = send_recovery_email(os.getenv('EMAIL_ADDRESS'), code)
-        
-        if email_sent:
-            flash("A 6-digit recovery code has been sent to your email.", "info")
-            return redirect(url_for('verify_recovery'))
-        else:
-            flash("Failed to send email. Check logs.", "danger")
-    else:
-        flash("User not found.", "danger")
-        
-    return redirect(url_for('login'))
 
-def send_recovery_email(recipient_email, code):
-    EMAIL_ADDRESS = os.getenv('EMAIL_ADDRESS')
-    EMAIL_PASSWORD = os.getenv('EMAIL_PASSWORD')
-
-    msg = EmailMessage()
-    msg['Subject'] = 'Your 2FA Recovery Code'
-    msg['From'] = EMAIL_ADDRESS
-    msg['To'] = recipient_email
-    msg.set_content(f"Your 2FA recovery code is: {code}\n\nUse this code on the recovery page to disable 2FA.")
-
-    try:
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
-            smtp.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-            smtp.send_message(msg)
-        return True
-    except Exception as e:
-        print(f"SMTP Error: {e}")
+def use_backup_code(user, code):
+    """True (and the code is used up) if code is one of the user's backup codes."""
+    code = (code or '').strip().lower().replace(' ', '').replace('-', '')
+    if not code or not user.backup_codes:
         return False
-
-@app.route('/verify-recovery', methods=['GET', 'POST'])
-def verify_recovery():
-    if request.method == 'POST':
-        user_code = request.form.get('recovery_code')
-        user = User.query.filter_by(is_admin=True).order_by(User.id).first()
-
-        # Check if the code matches and isn't empty
-        if user and user.recovery_code == user_code and user_code is not None:
-            # SUCCESS: Disable 2FA
-            user.is_2fa_enabled = False
-            user.otp_secret = None
-            user.recovery_code = None  # Clear the code so it can't be used again
+    hashes = json.loads(user.backup_codes)
+    for h in hashes:
+        if check_password_hash(h, code):
+            hashes.remove(h)
+            user.backup_codes = json.dumps(hashes)
             db.session.commit()
-            
-            login_user(user)
-            flash("2FA has been disabled. You are now logged in.", "success")
-            return redirect(url_for('dashboard'))
-        else:
-            flash("Invalid recovery code. Please try again.", "danger")
+            return True
+    return False
 
-    return render_template('verify_recovery.html')
+
+@app.route('/settings', methods=['GET', 'POST'])
+@login_required
+def settings():
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if not current_user.check_password(request.form.get('current_password') or ''):
+            flash("Your current password isn't right.", "danger")
+            return redirect(url_for('settings'))
+        if action == 'change_password':
+            password = request.form.get('password') or ''
+            problem = password_problem(password, request.form.get('confirm') or '')
+            if problem:
+                flash(problem, "warning")
+            else:
+                current_user.password_hash = generate_password_hash(password, method='pbkdf2:sha256')
+                db.session.commit()
+                flash("Password changed.", "success")
+        elif action == 'disable_2fa':
+            current_user.is_2fa_enabled = False
+            current_user.otp_secret = None
+            current_user.backup_codes = None
+            db.session.commit()
+            flash("Two-factor login is off.", "info")
+        elif action == 'new_backup_codes' and current_user.is_2fa_enabled:
+            codes = new_backup_codes(current_user)
+            db.session.commit()
+            return render_template('backup_codes.html', codes=codes)
+        return redirect(url_for('settings'))
+
+    codes_left = len(json.loads(current_user.backup_codes)) if current_user.backup_codes else 0
+    return render_template('settings.html', codes_left=codes_left,
+                           data_dir=app_config.DATA_DIR)
+
 
 @app.route('/logout')
 @login_required
@@ -3048,7 +2958,6 @@ def switch_account(account_name):
 def dashboard():
     # Check if we should show the 2FA reminder
     # It shows IF 2FA is off AND you haven't dismissed it this session
-    show_2fa_reminder = not current_user.is_2fa_enabled and not session.get('dismiss_2fa_reminder')
 
     # --- 1. SETTINGS & ACCOUNT CHECK ---
     user_accounts = Account.query.filter_by(user_id=current_user.id).all()
@@ -3203,7 +3112,6 @@ def dashboard():
     # --- 6. FINAL RENDER ---
     return render_template(
         'dashboard.html',
-        show_2fa_reminder=show_2fa_reminder, 
         journal=trade_data,
         headers=headers, 
         pagination=pagination_result,
@@ -3214,12 +3122,6 @@ def dashboard():
         cache_buster=time.time(),
         **filters 
     )
-
-@app.route('/dismiss-2fa-reminder')
-@login_required
-def dismiss_2fa_reminder():
-    session['dismiss_2fa_reminder'] = True
-    return redirect(url_for('dashboard'))
 
 @app.route('/reports/open', methods=['GET'])
 @login_required
@@ -6956,42 +6858,6 @@ def dividend_yield_tracker():
     return render_template('dividend_yield_tracker.html', tracker_data=tracker_data)
 
 
-# @app.route('/save-yield', methods=['POST'])
-# @login_required
-# def save_yield():
-#     symbol = request.form.get('symbol')
-#     m_yield = float(request.form.get('manual_yield', 0.0))
-#     m_div = float(request.form.get('manual_dividend_amt', 0.0))
-#     freq = request.form.get('frequency', 'Monthly')
-#     first_mo = int(request.form.get('first_payment_month', 1))
-    
-#     # --- CAPTURE STATUS (If checked = 'Hold', if unchecked = 'OK') ---
-#     status = 'Hold' if request.form.get('status') == 'Hold' else 'OK'
-
-#     entry = DividendTracker.query.filter_by(symbol=symbol).first()
-    
-#     if entry:
-#         entry.manual_yield = m_yield
-#         entry.manual_dividend_amt = m_div
-#         entry.frequency = freq
-#         entry.first_payment_month = first_mo
-#         entry.status = status     # <--- Update status
-#     else:
-#         new_entry = DividendTracker(
-#             symbol=symbol, 
-#             manual_yield=m_yield, 
-#             manual_dividend_amt=m_div,
-#             frequency=freq,
-#             first_payment_month=first_mo,
-#             status=status         # <--- Save new status
-#         )
-#         db.session.add(new_entry)
-        
-#     db.session.commit()
-    
-#     flash(f"Updated {symbol}", "success")
-#     return redirect(url_for('dividend_yield_tracker'))
-
 @app.route('/save-yield', methods=['POST'])
 @login_required
 def save_yield():
@@ -7826,6 +7692,13 @@ with app.app_context():
         with db.engine.begin() as conn:
             conn.execute(text("ALTER TABLE dividend_tracker ADD COLUMN yield_direction VARCHAR(10)"))
         print("Added yield_direction column to the database.")
+
+    # Add the backup_codes column (two-factor backup codes) to older databases
+    user_cols = {c['name'] for c in db.inspect(db.engine).get_columns('user')}
+    if 'backup_codes' not in user_cols:
+        with db.engine.begin() as conn:
+            conn.execute(text("ALTER TABLE user ADD COLUMN backup_codes TEXT"))
+        print("Added backup_codes column to the database.")
 
 # --- RUNNING THE APP ---
 if __name__ == '__main__':

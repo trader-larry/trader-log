@@ -121,11 +121,9 @@
                         </a>
                     </div>
                     
-                    {% if current_user.is_admin %}
-                    <a href="{{ url_for('admin_dashboard') }}" class="list-group-item list-group-item-action">
-                        <i class="fas fa-user-shield me-2 text-primary"></i>Admin User Management
+                    <a href="{{ url_for('settings') }}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-cog me-2 text-primary"></i>Settings (password, two-factor login)
                     </a>
-                    {% endif %}
                     <a href="{{ url_for('manage_strategies') }}" class="list-group-item list-group-item-action">
                         <i class="fas fa-tags me-2 text-warning"></i>Rename Strategies
                     </a>

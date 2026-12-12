@@ -11,19 +11,17 @@
                 <div class="card-body">
                     <form method="POST">
                         <div class="mb-3">
-                            <label class="form-label">Enter 6-digit code from your app</label>
+                            <label class="form-label">Enter the 6-digit code from your authenticator app</label>
                             <input type="text" name="token" class="form-control text-center" 
-                                   placeholder="000000" maxlength="6" required autofocus>
+                                   placeholder="000000" maxlength="20" autocomplete="one-time-code" required autofocus>
                         </div>
                         <button type="submit" class="btn btn-primary w-100">Verify Code</button>
                     </form>
                     <hr class="mt-4">   
                     <div class="text-center">
                         <p class="mb-0">
-                            <small class="text-muted">Lost your device?</small><br>
-                            <a href="{{ url_for('request_recovery') }}" class="text-decoration-none" style="font-size: 0.85rem;">
-                                Send recovery link to email
-                            </a>
+                            <small class="text-muted">Phone not at hand? Type one of your backup codes in the box instead.<br>
+                            No codes either? <a href="{{ url_for('reset_password') }}" class="text-decoration-none">Reset your password</a> (this also turns two-factor login off).</small>
                         </p>
                     </div>
                 </div>

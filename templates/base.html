@@ -173,6 +173,9 @@
                 <button id="theme-toggle" class="btn btn-outline-secondary btn-sm flex-fill" title="Switch light / dark">
                     <i id="theme-icon" class="fas fa-moon"></i> <span id="theme-text" class="side-label">Dark</span>
                 </button>
+                <a href="{{ url_for('settings') }}" class="btn btn-sm btn-outline-secondary" title="Settings">
+                    <i class="fas fa-cog"></i>
+                </a>
                 <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-danger flex-fill" title="Logout">
                     <i class="fas fa-sign-out-alt"></i> <span class="side-label">Logout</span>
                 </a>

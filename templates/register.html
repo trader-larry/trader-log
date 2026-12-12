@@ -1,21 +1,29 @@
 {% extends "base.html" %}
-{# This empty block removes the filter bar specifically for this page #}
 {% block filter_bar %}{% endblock %}
 {% block content %}
-<div class="container">
-    <h2>Create an Account</h2>
-    <form method="POST">
-        <div class="form-group">
-            <input type="text" name="username" placeholder="Username" required class="form-control">
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow border-0">
+            <div class="card-body p-5">
+                <h2 class="text-center mb-2">Welcome to Trader-Log</h2>
+                <p class="text-center text-muted mb-4">Create your account. This copy of the app is yours: your trades stay on this PC (or your own Google Drive).</p>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Username</label>
+                        <input type="text" name="username" class="form-control form-control-lg" required autofocus>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Password</label>
+                        <input type="password" name="password" class="form-control form-control-lg" minlength="6" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Password again</label>
+                        <input type="password" name="confirm" class="form-control form-control-lg" minlength="6" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold py-2">Create my account</button>
+                </form>
+            </div>
         </div>
-        <div class="form-group">
-            <input type="password" name="password" placeholder="Password" required class="form-control">
-        </div>
-        <div class="form-group">
-            <input type="text" name="invite_code" placeholder="Invite Code{{ " (not needed for the first account)" if config.IS_DESKTOP else "" }}" {{ "" if config.IS_DESKTOP else "required" }} class="form-control">
-        </div>
-        <button type="submit" class="btn btn-primary">Register</button>
-    </form>
-    <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+    </div>
 </div>
 {% endblock %}
