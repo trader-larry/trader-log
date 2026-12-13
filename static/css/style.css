@@ -1164,10 +1164,33 @@ body[data-theme="dark"] .day-of-week-header {
     text-decoration: none;
 }
 .side-link:hover { background-color: #e9ecef; color: #212529; }
-.side-link.active { background-color: #0d6efd; color: #ffffff; }
-.side-link.active i { color: #ffffff !important; }
+/* Current page: soft blue row, bold label, blue ring around its icon tile */
+.side-link.active { background-color: rgba(13, 110, 253, 0.14); color: #0a58ca; font-weight: 600; }
 
 .side-sublink { padding-left: 30px; font-size: 0.9rem; }
+
+/* Sidebar icons sit in bright rounded tiles with a white symbol, like
+   desktop app icons. Tile colors follow the Sitemap's groups: blue main
+   pages, green reports, gold dividends, grey accounts. */
+.side-link { padding-top: 3px; padding-bottom: 3px; }
+.app-sidebar .side-link > i.fa-fw:first-child {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #ffffff !important;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.app-sidebar .side-link > i.text-primary   { background: linear-gradient(135deg, #4f8dff, #1d4ed8); }
+.app-sidebar .side-link > i.text-success   { background: linear-gradient(135deg, #34d872, #15803d); }
+.app-sidebar .side-link > i.text-warning   { background: linear-gradient(135deg, #ffc83d, #f08c00); }
+.app-sidebar .side-link > i.text-secondary { background: linear-gradient(135deg, #a3b1c2, #56657a); }
+.app-sidebar .side-link.active > i.fa-fw:first-child { outline: 2px solid #4f8dff; outline-offset: 2px; }
 
 .side-group-toggle .side-chevron { font-size: 0.75rem; transition: transform 0.2s ease; }
 .side-group-toggle.collapsed .side-chevron { transform: rotate(-90deg); }
@@ -1220,7 +1243,7 @@ body[data-theme="dark"] .day-of-week-header {
     html.sidebar-collapsed #sidebarCollapseBtn i { transform: rotate(180deg); }
     html.sidebar-collapsed .app-sidebar-nav { padding: 10px 8px; }
     html.sidebar-collapsed .side-link,
-    html.sidebar-collapsed .side-sublink { justify-content: center; padding: 8px 0; gap: 0; }
+    html.sidebar-collapsed .side-sublink { justify-content: center; padding: 3px 0; gap: 0; }
     /* Reports heading becomes a thin divider; its report icons always show */
     html.sidebar-collapsed .side-group-toggle { display: none; }
     html.sidebar-collapsed #sideReports {
@@ -1268,7 +1291,7 @@ body[data-theme="dark"] .app-sidebar-foot { border-color: #444; }
 body[data-theme="dark"] .app-brand { color: #198754; }
 body[data-theme="dark"] .side-link { color: #c7ccd1; }
 body[data-theme="dark"] .side-link:hover { background-color: #1a1d21; color: #ffffff; }
-body[data-theme="dark"] .side-link.active { background-color: #0d6efd; color: #ffffff; }
+body[data-theme="dark"] .side-link.active { background-color: rgba(77, 141, 255, 0.18); color: #ffffff; }
 body[data-theme="dark"] .app-sidebar .account-label { color: var(--text-muted) !important; }
 body[data-theme="dark"] .app-sidebar .btn-close { filter: invert(1); }
 body[data-theme="dark"] #sideReports { border-color: #444 !important; }
