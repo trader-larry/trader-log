@@ -368,18 +368,18 @@
     </div>
     </main>
      {% if current_user.is_authenticated %}
-    <nav class="navbar fixed-bottom navbar-dark main-footer-nav">
+    <nav class="navbar fixed-bottom main-footer-nav">
         <div class="container d-flex justify-content-around">
-            <a class="nav-link text-light text-center" href="{{ url_for('dashboard') }}">
+            <a class="nav-link text-center" href="{{ url_for('dashboard') }}">
                 <small class="d-block">📈 Dashboard</small>
             </a>
-            <a class="nav-link text-light text-center" href="{{ url_for('sitemap') }}">
+            <a class="nav-link text-center" href="{{ url_for('sitemap') }}">
                 <small class="d-block">🗺️ Sitemap</small>
             </a>
-            <a class="nav-link text-light text-center" href="{{ url_for('faq') }}">
+            <a class="nav-link text-center" href="{{ url_for('faq') }}">
                 <small class="d-block">❓ FAQ</small>
             </a>
-            <a class="nav-link text-light text-center" href="{{ url_for('trading_accounts') }}">
+            <a class="nav-link text-center" href="{{ url_for('trading_accounts') }}">
                 <small class="d-block">🏦 Accounts/Upload</small>
             </a>
         </div>
