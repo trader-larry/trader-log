@@ -42,6 +42,34 @@ Windows may be cautious the first time:
 Each release also lists a `.sha256` file, the zip's fingerprint, if you want
 to check your download wasn't altered.
 
+## Running on a Mac
+
+There's no packaged Mac app, but the code runs as-is on macOS:
+
+1. Install Python 3.12 from <https://www.python.org/downloads/macos/> (or
+   `brew install python@3.12`). The Python that comes with macOS is too old.
+2. Clone or download this repository and put the folder somewhere in your
+   own home folder.
+3. Double-click **`TraderLog.command`**. The first start sets up a private
+   `venv` folder and installs what the app needs (a few minutes, once). A
+   Terminal window opens (keep it open; close it to quit) and your browser
+   opens on `http://127.0.0.1:5050`.
+4. Optional: run `bash tools/make_mac_app.sh` once to get a **Trader-Log** app
+   in `~/Applications` that you can open from Launchpad, Spotlight or the Dock.
+
+On a Mac:
+
+- Your data lives in `~/Library/Application Support/TradingJournal`, and the
+  demo lives in `~/Library/Application Support/TradingJournal-demo`.
+- The app uses port 5050, because AirPlay Receiver already uses 5000.
+- To update, run `git pull` in the code folder and start the app again.
+- The welcome screen's Google Drive option is Windows-only. To keep your data
+  in Google Drive anyway, set the `TRADING_JOURNAL_DATA` environment variable
+  to a folder in Drive.
+- If macOS says the file "can't be opened because it is from an unidentified
+  developer", right-click `TraderLog.command`, choose **Open**, then click
+  **Open** again.
+
 ## Learn more
 
 - [User guide](docs/USER_GUIDE.md): updating, where your data lives, using it

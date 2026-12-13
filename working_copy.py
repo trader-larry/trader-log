@@ -33,6 +33,7 @@ import json
 import os
 import shutil
 import sqlite3
+import sys
 import threading
 
 DB_NAME = "trading_journal.db"
@@ -47,7 +48,10 @@ _watch = {}   # our own connection to the local copy, and the last data_version 
 
 def local_dir(data_dir):
     """One local folder per data folder, so the demo or a second folder never mixes in."""
-    base = os.getenv("LOCALAPPDATA") or os.getenv("APPDATA") or os.path.expanduser("~")
+    if sys.platform == "darwin":
+        base = os.path.expanduser("~/Library/Application Support")
+    else:
+        base = os.getenv("LOCALAPPDATA") or os.getenv("APPDATA") or os.path.expanduser("~")
     key = hashlib.sha256(os.path.normcase(os.path.abspath(data_dir)).encode("utf-8")).hexdigest()[:10]
     return os.path.join(base, "TradingJournal", "working-copy", key)
 
