@@ -9,9 +9,10 @@ datas = [
     ("static/js", "static/js"),
     ("static/favicon.ico", "static"),
     ("migrations", "migrations"),
+    ("samples", "samples"),  # made-up broker CSVs to try the import
 ]
 binaries = []
-hiddenimports = ["data_location", "backup", "data_lock", "working_copy", "waitress", "flask_migrate", "squarify", "pyotp", "qrcode", "qrcode.image.pil"]
+hiddenimports = ["data_location", "make_demo_data", "backup", "data_lock", "working_copy", "waitress", "flask_migrate", "squarify", "pyotp", "qrcode", "qrcode.image.pil"]
 
 # yfinance and its web client ship data files (certificates, etc.) that PyInstaller misses.
 for pkg in ("yfinance", "curl_cffi", "certifi"):
@@ -23,7 +24,7 @@ datas += collect_data_files("matplotlib")
 
 a = Analysis(
     ["launcher.py"],
-    pathex=["tools"],  # tools/data_location.py is used by the welcome screen
+    pathex=["tools"],  # tools/data_location.py (welcome screen) and tools/make_demo_data.py (demo)
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,

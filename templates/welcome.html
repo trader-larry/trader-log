@@ -47,6 +47,19 @@
 
                     <button type="submit" class="btn btn-primary btn-lg fw-bold mt-2">Next: create my account</button>
                 </form>
+
+                {% if demo_can_start %}
+                <hr class="my-4">
+                <h5 class="fw-bold">Just looking?</h5>
+                <p class="small text-muted mb-2">Try Trader-Log first with about eight months of made-up option trades and dividends. The demo opens in its own window with its own data, so it never mixes with your real trades. You can still set up your own account here afterwards.</p>
+                <form method="POST" action="{{ url_for('start_demo') }}">
+                    <button type="submit" class="btn btn-outline-primary fw-bold"><i class="fas fa-flask me-1"></i> Try the demo</button>
+                </form>
+                <p class="small text-muted mt-3 mb-0">Prefer to test the import? Download a sample Schwab file
+                    (<a href="{{ url_for('sample_csv', name=sample_csvs[0]) }}">brokerage</a>,
+                    <a href="{{ url_for('sample_csv', name=sample_csvs[1]) }}">IRA</a>)
+                    and upload it to a Schwab account after you sign up. Delete that account again before importing your own trades.</p>
+                {% endif %}
             </div>
         </div>
     </div>

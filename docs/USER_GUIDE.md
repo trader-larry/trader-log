@@ -3,6 +3,7 @@
 - [Install](#install)
 - [Updating to a new version](#updating-to-a-new-version)
 - [Where your data lives](#where-your-data-lives)
+- [Try it with demo data](#try-it-with-demo-data)
 - [Importing trades](#importing-trades)
 - [Backups](#backups)
 - [Use it on more than one PC (Google Drive)](#use-it-on-more-than-one-pc-google-drive)
@@ -49,6 +50,24 @@ open it). That's why updating never touches your data.
 - `.env` holds optional settings (see the end of this guide).
 - `secret_key.txt` keeps you logged in between starts.
 - `backups` holds automatic backup copies.
+
+## Try it with demo data
+
+Want to look around before importing your own trades? There are two ways, and
+neither touches your real data.
+
+- **Open the demo.** Click **Try the demo** on the welcome screen, or
+  **Open the demo** in **Settings**. A second copy of the app opens in its own
+  black window (marked DEMO) and a new browser tab, already filled with about
+  eight months of made-up option spreads, iron condors and dividends. You're
+  logged in automatically. Close the DEMO window to quit it.
+  The demo keeps its data in `%APPDATA%\TradingJournal-demo`. Delete that
+  folder to start over with a fresh set of made-up trades next time.
+- **Import a sample file.** The welcome screen and the **Upload** page link to
+  two made-up Schwab CSV files (also in the
+  [samples](../samples/README.md) folder). Add an account with broker
+  **Schwab**, upload a sample file to it, and see how an import works. Delete
+  that account before you import your real trades.
 
 ## Importing trades
 

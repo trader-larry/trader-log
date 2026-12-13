@@ -44,6 +44,13 @@ terminal panel.
 
 You can also double-click `tools\preview.bat` or `tools\demo.bat`.
 
+The app's own **Try the demo** button (welcome screen and Settings) runs
+`launcher.py --demo` (`TraderLog.exe --demo` in the packaged app): a second
+copy on port 5055 with its data in `%APPDATA%\TradingJournal-demo`, built on
+first start by `tools/make_demo_data.py`, and logged in automatically. The
+sample CSVs in `samples/` come from the same script
+(`python tools/make_demo_data.py --samples samples --today YYYY-MM-DD`).
+
 ## Other Run Tasks
 
 - **Run app from code (real data)** and **Make desktop shortcut (run from code)**:

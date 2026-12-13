@@ -23,6 +23,8 @@ Everything runs on your own PC. Your trades stay in a file on your computer
    opens on the app.
 6. The welcome screen asks where to keep your data (this PC, or Google Drive
    to use it on more than one PC), then you create your account.
+   Just looking? Click **Try the demo** there to open a separate copy full of
+   made-up trades, or import one of the [sample files](samples/README.md).
 
 Nothing else needs installing: Python and everything the app uses are inside
 the zip. The app needs internet for live prices and page styling.

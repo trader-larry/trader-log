@@ -2577,6 +2577,66 @@ def welcome():
     return render_template('welcome.html', drive=drive, data_dir=app_config.DATA_DIR)
 
 
+# --- Demo data: try the app on made-up trades -------------------------------
+SAMPLE_CSVS = ("demo-schwab-brokerage.csv", "demo-schwab-ira.csv")
+
+
+def demo_can_start():
+    """The demo button shows on the desktop app (not in the demo or a preview itself)."""
+    return (app_config.IS_DESKTOP and os.getenv("TRADING_JOURNAL_DEMO") != "1"
+            and os.getenv("TRADING_JOURNAL_PREVIEW") != "1")
+
+
+@app.context_processor
+def inject_demo_flags():
+    return dict(demo_can_start=demo_can_start(), sample_csvs=SAMPLE_CSVS)
+
+
+@app.route('/samples/<name>')
+def sample_csv(name):
+    """Made-up Schwab CSVs that anyone can import to try the app (samples/ folder)."""
+    if name not in SAMPLE_CSVS:
+        return "Not found", 404
+    return send_from_directory(os.path.join(app_config.CODE_DIR, "samples"), name,
+                               mimetype="text/csv", as_attachment=True)
+
+
+@app.route('/demo', methods=['POST'])
+def start_demo():
+    """Open a second copy of the app on made-up trades (launcher.py --demo).
+    It has its own data folder, port and login, so it never touches the real data."""
+    back = url_for('login') if owner_exists() else url_for('welcome')
+    if owner_exists() and not current_user.is_authenticated:
+        return redirect(back)
+    if not demo_can_start():
+        flash("The demo can only be started from the desktop app.", "warning")
+        return redirect(back)
+    import subprocess
+    import sys
+    if getattr(sys, "frozen", False):
+        cmd = [sys.executable, "--demo"]
+    else:
+        cmd = [sys.executable, os.path.join(app_config.CODE_DIR, "launcher.py"), "--demo"]
+    # The demo picks its own folder and port; don't pass on this copy's choices.
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("TRADING_JOURNAL_DATA", "TRADING_JOURNAL_PORT", "TRADING_JOURNAL_PREVIEW",
+                        "BACKUP_DIR", "LOCAL_BACKUP_DIR", "LOCAL_WORKING_COPY")}
+    # A frozen app starting another copy of itself must ask PyInstaller for a clean
+    # start, or the new copy tries to reuse this one's temporary files.
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+    try:
+        subprocess.Popen(cmd, env=env, cwd=app_config.CODE_DIR, creationflags=flags,
+                         close_fds=True)
+    except OSError as exc:
+        flash(f"Could not start the demo: {exc}", "danger")
+        return redirect(back)
+    flash("The demo is opening in a new browser tab (the first time takes about 15 seconds). "
+          "It runs in its own black window marked DEMO; close that window to quit it. "
+          "Your own data isn't touched.", "info")
+    return redirect(back)
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     # Only the very first account can be created: the owner of this copy.

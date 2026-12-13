@@ -61,6 +61,7 @@ dist/
 
 # Personal data never belongs in the repo
 *.csv
+!samples/*.csv
 monthly_notes.json
 
 # Your data never belongs in the repo
