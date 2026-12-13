@@ -2601,6 +2601,24 @@ def sample_csv(name):
                                mimetype="text/csv", as_attachment=True)
 
 
+def _open_in_mac_terminal(cmd, env):
+    """Mac version of CREATE_NEW_CONSOLE: run cmd in its own Terminal window, so the
+    demo has a window of its own to close, just like on Windows."""
+    import shlex
+    import subprocess
+    import tempfile
+    keep = ("TRADING_JOURNAL_DESKTOP", "PYINSTALLER_RESET_ENVIRONMENT")
+    lines = ["#!/bin/bash", 'rm -f "$0"',  # this file is only needed once
+             f"cd {shlex.quote(app_config.CODE_DIR)}"]
+    lines += [f"export {k}={shlex.quote(env[k])}" for k in keep if k in env]
+    lines.append("exec " + " ".join(shlex.quote(c) for c in cmd))
+    fd, path = tempfile.mkstemp(prefix="TraderLog-demo-", suffix=".command")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    os.chmod(path, 0o700)
+    subprocess.Popen(["open", "-a", "Terminal", path], close_fds=True)
+
+
 @app.route('/demo', methods=['POST'])
 def start_demo():
     """Open a second copy of the app on made-up trades (launcher.py --demo).
@@ -2626,8 +2644,11 @@ def start_demo():
     env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
     try:
-        subprocess.Popen(cmd, env=env, cwd=app_config.CODE_DIR, creationflags=flags,
-                         close_fds=True)
+        if sys.platform == "darwin":
+            _open_in_mac_terminal(cmd, env)
+        else:
+            subprocess.Popen(cmd, env=env, cwd=app_config.CODE_DIR, creationflags=flags,
+                             close_fds=True)
     except OSError as exc:
         flash(f"Could not start the demo: {exc}", "danger")
         return redirect(back)

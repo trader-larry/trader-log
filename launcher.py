@@ -23,7 +23,10 @@ DEMO_MARKER = b"Trader-Log DEMO"
 
 
 def demo_data_dir():
-    base = os.getenv("APPDATA") or os.path.expanduser("~")
+    if sys.platform == "darwin":
+        base = os.path.expanduser("~/Library/Application Support")
+    else:
+        base = os.getenv("APPDATA") or os.path.expanduser("~")
     return os.path.join(base, "TradingJournal-demo")
 
 
@@ -49,7 +52,10 @@ import updater  # noqa: E402
 from _version import __version__  # noqa: E402
 
 HOST = "127.0.0.1"
-PREFERRED_PORT = int(os.getenv("TRADING_JOURNAL_PORT", "5000"))
+# On a Mac, port 5000 is taken by AirPlay Receiver (System Settings > General >
+# AirDrop & Handoff), so the Mac app uses 5050 instead.
+DEFAULT_PORT = "5050" if sys.platform == "darwin" else "5000"
+PREFERRED_PORT = int(os.getenv("TRADING_JOURNAL_PORT", DEFAULT_PORT))
 # Set by tools\preview.bat: running straight from the code folder to try out edits.
 IS_PREVIEW = os.getenv("TRADING_JOURNAL_PREVIEW") == "1" and not getattr(sys, "frozen", False)
 
@@ -59,6 +65,15 @@ PREVIEW_BADGE = (
     b'border-radius:4px;opacity:.9;pointer-events:none">'
     b'PREVIEW from code folder - changes here are thrown away</div>'
 )
+
+
+def set_window_title(title):
+    """Name the black window (cmd on Windows, Terminal on a Mac)."""
+    if sys.platform == "win32":
+        os.system(f"title {title}")
+    elif sys.stdout.isatty():
+        sys.stdout.write(f"\033]0;{title}\007")
+        sys.stdout.flush()
 
 
 def pick_port(preferred):
@@ -162,19 +177,17 @@ def make_demo_if_needed():
 
 def main():
     if IS_DEMO:
-        if sys.platform == "win32":
-            os.system("title Trader-Log DEMO (made-up trades) - close this window to quit")
+        set_window_title("Trader-Log DEMO (made-up trades) - close this window to quit")
         print("DEMO: made-up trades in their own folder. Your real data is not touched.")
     elif IS_PREVIEW:
         real = {os.path.normcase(os.path.abspath(p))
                 for p in (app_config._default_data_dir(), app_config.saved_data_dir_setting()) if p}
         if os.path.normcase(app_config.DATA_DIR) in real:
             raise RuntimeError("Preview must not use your real data folder. Start it with tools\\preview.bat.")
-        if sys.platform == "win32":
-            os.system("title Trader-Log PREVIEW (code folder) - close this window to quit")
+        set_window_title("Trader-Log PREVIEW (code folder) - close this window to quit")
         print("PREVIEW: running the code in this folder, not the installed app.")
-    elif sys.platform == "win32":
-        os.system(f"title Trader-Log {__version__} - close this window to quit")
+    else:
+        set_window_title(f"Trader-Log {__version__} - close this window to quit")
 
     print(f"Trader-Log {__version__}")
     print(f"Your data folder: {app_config.DATA_DIR}")

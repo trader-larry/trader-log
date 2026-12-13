@@ -134,6 +134,22 @@ def _remove_on_window_close():
     steps, so ask Windows to tell us first and remove the note then."""
     global _console_handler
     if sys.platform != "win32":
+        # Mac/Linux: closing the Terminal window sends SIGHUP (and logging out
+        # sends SIGTERM). Python would stop without its normal exit steps, so
+        # save and remove the note first.
+        import signal
+
+        def on_signal(_signum, _frame):
+            try:
+                release()
+            finally:
+                os._exit(0)
+
+        for name in ("SIGHUP", "SIGTERM"):
+            try:
+                signal.signal(getattr(signal, name), on_signal)
+            except (AttributeError, ValueError, OSError):
+                pass
         return
     try:
         import ctypes

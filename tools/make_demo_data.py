@@ -304,7 +304,11 @@ def build_demo(data_dir, seed=7, months=8, fresh=False, today=None, quiet=False)
     builder = Builder(seed, months, today or dtm.date.today()).build()
 
     data_dir = os.path.abspath(data_dir)
-    real_dir = os.path.abspath(os.path.join(os.getenv("APPDATA") or os.path.expanduser("~"), "TradingJournal"))
+    if sys.platform == "darwin":
+        real_base = os.path.expanduser("~/Library/Application Support")
+    else:
+        real_base = os.getenv("APPDATA") or os.path.expanduser("~")
+    real_dir = os.path.abspath(os.path.join(real_base, "TradingJournal"))
     if os.path.normcase(data_dir) == os.path.normcase(real_dir):
         raise DemoError("That is the real app's data folder. Pick another folder for the demo.")
 
