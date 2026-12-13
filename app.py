@@ -4734,17 +4734,31 @@ def reports_daily_detail(trade_date):
     all_trades_raw = db.session.execute(query).scalars().all()
 
     # 3. Filter for this specific date
-    daily_trades_raw = [
-        t for t in all_trades_raw 
-        if (t.exit_date and t.exit_date.strftime('%Y-%m-%d') == trade_date) or 
-           (t.entry_date and t.entry_date.strftime('%Y-%m-%d') == trade_date)
+    def on_this_date(t):
+        return ((t.exit_date and t.exit_date.strftime('%Y-%m-%d') == trade_date) or
+                (t.entry_date and t.entry_date.strftime('%Y-%m-%d') == trade_date))
+
+    def parent_of(t):
+        ids = str(t.merged_children_ids or '')
+        return ids.split(':', 1)[1] if ids.startswith('PARENT:') else None
+
+    # Pick the main rows (not child legs) that belong to this date, then add
+    # ALL the child legs of the merged trades among them, so a merged row can
+    # be expanded like on the Dashboard. Child legs are matched by their parent,
+    # not their own dates, because a leg opened on another day would be missed.
+    # The stats and charts keep using the date's own rows (daily_trades_raw).
+    daily_trades_raw = [t for t in all_trades_raw if on_this_date(t)]
+    shown_ids = {str(t.id) for t in daily_trades_raw if not parent_of(t)}
+    table_trades_raw = [
+        t for t in all_trades_raw
+        if str(t.id) in shown_ids or parent_of(t) in shown_ids
     ]
 
     # 4. DATA TRANSFORMATION (Synchronized with Dashboard Logic)
     trade_data = []
     BE_THRESHOLD = 0.01
 
-    for t in daily_trades_raw:
+    for t in table_trades_raw:
         # 1. Standardize the ID string
         raw_ids = str(t.merged_children_ids) if t.merged_children_ids else ""
         
@@ -5753,33 +5767,49 @@ def monthly_report_detail(year, month):
     # Apply global filters first
     query, filters = apply_global_filters(query)
 
-    # Apply the specific month/year constraint (using Exit Date)
-    query = query.filter(
+    # The month/year constraint (using Exit Date)
+    in_month = db.and_(
         Trade.exit_date >= start_date,
         Trade.exit_date <= end_date
     )
+
+    # Rows for the trade table: every trade closed this month, plus ALL the
+    # child legs of any merged trade closed this month, so the merged row can
+    # be expanded like on the Dashboard. Child legs often have no exit date of
+    # their own, so the plain month filter would drop them.
+    family_id = db.case(
+        (Trade.merged_children_ids.like('PARENT:%'),
+         db.func.cast(db.func.substr(Trade.merged_children_ids, 8), db.Integer)),
+        else_=Trade.id
+    )
+    families_in_month = (
+        db.select(Trade.id)
+        .filter(in_month, Trade.status != 'Merged')
+        .scalar_subquery()
+    )
+    table_query = query.filter(family_id.in_(families_in_month))
+
+    # Everything else on the page (stats, charts) uses only the month's own rows
+    query = query.filter(in_month)
 
     # Pass state into template context via filters dict
     filters['exclude_dividends'] = exclude_dividends
 
     # --- 4. HIERARCHY SORTING (Consistent with Dashboard/Symbol Detail) ---
     sort_date = db.func.coalesce(Trade.exit_date, Trade.entry_date)
-    family_id = db.case(
-        (Trade.merged_children_ids.like('PARENT:%'), 
-         db.func.cast(db.func.substr(Trade.merged_children_ids, 8), db.Integer)),
-        else_=Trade.id
-    )
-
-    query = query.order_by(
+    family_order = (
         db.func.max(sort_date).over(partition_by=family_id).desc(),  # keep a spread's legs together
         family_id.desc(), 
         db.case((Trade.merged_children_ids.like('PARENT:%'), 1), else_=0),
         Trade.id.asc()
     )
 
+    query = query.order_by(*family_order)
+    table_query = table_query.order_by(*family_order)
+
     # --- 5. PAGINATION & DATA FETCHING ---
     pagination_result = db.paginate(
-        select=query, 
+        select=table_query, 
         page=page, 
         per_page=per_page, 
         error_out=False

@@ -105,58 +105,7 @@
 
 {% include "reports/_trade_table.html" %}
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // 1. ICON CLICK HANDLER
-    document.addEventListener('click', function (e) {
-        if (e.target.classList.contains('toggle-icon')) {
-            const parentRow = e.target.closest('tr');
-            // Look for our hidden ID tracker since there's no checkbox
-            const tracker = parentRow.querySelector('.row-id-tracker');
-            if (!tracker) return;
-
-            const parentId = tracker.value;
-            const children = document.querySelectorAll(`tr[data-parent="${parentId}"]`);
-
-            if (children.length > 0) {
-                const isHidden = children[0].style.display === 'none';
-                children.forEach(child => {
-                    child.style.display = isHidden ? 'table-row' : 'none';
-                });
-                e.target.innerText = isHidden ? '-' : '+';
-                parentRow.classList.toggle('is-expanded', isHidden);
-                parentRow.classList.toggle('table-active', isHidden);
-            }
-        }
-    });
-
-    // 2. ROW CLICK HANDLER (Click Anywhere)
-    document.querySelectorAll('.row-parent').forEach(parentRow => {
-        parentRow.style.cursor = 'pointer';
-        parentRow.addEventListener('click', function(e) {
-            // Don't trigger if they clicked a link or the icon itself
-            if (e.target.tagName === 'A' || e.target.classList.contains('toggle-icon')) return;
-
-            const tracker = this.querySelector('.row-id-tracker');
-            if (!tracker) return;
-            
-            const parentId = tracker.value;
-            const children = document.querySelectorAll(`tr[data-parent="${parentId}"]`);
-            const icon = this.querySelector('.toggle-icon');
-
-            if (children.length > 0) {
-                const isHidden = children[0].style.display === 'none';
-                children.forEach(child => {
-                    child.style.display = isHidden ? 'table-row' : 'none';
-                });
-                if (icon) icon.innerText = isHidden ? '-' : '+';
-                this.classList.toggle('is-expanded', isHidden);
-                this.classList.toggle('table-active', isHidden);
-            }
-        });
-    });
-});
-</script>
+{# Expanding merged trades is handled by the shared trade table include above. #}
 
 {% endblock %}
 
