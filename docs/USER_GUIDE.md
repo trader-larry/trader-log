@@ -155,7 +155,7 @@ if your phone isn't at hand; save them somewhere safe.
 
 ## Past dividend totals
 
-If you received dividends before you started importing trades, you can show
+If you received dividends before you started importing trades that would would like to track, you can show
 those monthly totals on the Dividend page. Create a file named
 `dividend_history.json` in your data folder, like this:
 
