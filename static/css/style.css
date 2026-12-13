@@ -973,10 +973,22 @@ tr.row-merged:hover td {
    5. BOTTOM NAVBAR (FOOTER)
    ========================================================================== */
 .main-footer-nav {
-    background-color: #05070a; 
-    border-top: 1px solid #444;
+    /* Light mode: white bar like the sidebar. Dark mode rules below. */
+    background-color: #ffffff;
+    border-top: 1px solid #dee2e6;
     transition: all 0.3s ease;
 }
+.main-footer-nav .nav-link { color: #212529; }
+.main-footer-nav .nav-link:hover,
+.main-footer-nav .nav-link:focus { color: #0d6efd; }
+
+body[data-theme="dark"] .main-footer-nav {
+    background-color: #0a0c0f;
+    border-top-color: #444;
+}
+body[data-theme="dark"] .main-footer-nav .nav-link { color: var(--text-color); }
+body[data-theme="dark"] .main-footer-nav .nav-link:hover,
+body[data-theme="dark"] .main-footer-nav .nav-link:focus { color: #6ea8fe; }
 
 /* Navbar Mobile Optimization */
 @media (max-width: 576px) {
