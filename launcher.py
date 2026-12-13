@@ -14,6 +14,35 @@ import webbrowser
 
 os.environ.setdefault("TRADING_JOURNAL_DESKTOP", "1")
 
+# "TraderLog.exe --demo" (started by the "Try the demo" button) runs a second copy
+# of the app on made-up trades. It has its own data folder, port and login cookie,
+# so it can never touch, or log you out of, your real data.
+IS_DEMO = "--demo" in sys.argv[1:]
+DEMO_PORT = 5055
+DEMO_MARKER = b"Trader-Log DEMO"
+
+
+def demo_data_dir():
+    base = os.getenv("APPDATA") or os.path.expanduser("~")
+    return os.path.join(base, "TradingJournal-demo")
+
+
+if not getattr(sys, "frozen", False):
+    # tools/make_demo_data.py builds the demo (the frozen app has it bundled).
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+
+if IS_DEMO:
+    os.environ.update({
+        "TRADING_JOURNAL_DATA": demo_data_dir(),
+        "TRADING_JOURNAL_PORT": str(DEMO_PORT),
+        "TRADING_JOURNAL_DEMO": "1",
+        "BACKUP": "0",
+        "UPDATE_CHECK": "0",
+        "LOCAL_WORKING_COPY": "0",
+    })
+    os.environ.pop("TRADING_JOURNAL_PREVIEW", None)
+    os.makedirs(demo_data_dir(), exist_ok=True)
+
 import app_config  # noqa: E402  (must come after the env var above)
 app_config.load_settings()
 import updater  # noqa: E402
@@ -51,11 +80,11 @@ def already_running(port):
         return s.connect_ex((HOST, port)) == 0
 
 
-def looks_like_this_app(port):
+def looks_like_this_app(port, marker=b"Trader-Log"):
     try:
         import urllib.request
         with urllib.request.urlopen(f"http://{HOST}:{port}/login", timeout=2) as resp:
-            return b"Trader-Log" in resp.read()
+            return marker in resp.read()
     except Exception:
         return False
 
@@ -85,8 +114,58 @@ def setup_preview(app):
         return response
 
 
+DEMO_BADGE = (
+    b'<div style="position:fixed;right:8px;top:8px;z-index:99999;'
+    b'background:#7c3aed;color:#fff;font:bold 12px sans-serif;padding:4px 10px;'
+    b'border-radius:4px;opacity:.9;pointer-events:none">'
+    b'Trader-Log DEMO - made-up trades. Close the DEMO window to quit.</div>'
+)
+
+
+def setup_demo(app):
+    """Demo tweaks: its own login cookie, a badge on every page, and no login screen."""
+    app.config["SESSION_COOKIE_NAME"] = "tj_demo_session"
+    app.config["REMEMBER_COOKIE_NAME"] = "tj_demo_remember"
+
+    from flask import request
+    from flask_login import current_user, login_user
+    import app as tj
+    from make_demo_data import DEMO_USER
+
+    @app.before_request
+    def log_in_demo_trader():
+        if request.endpoint in (None, "static") or current_user.is_authenticated:
+            return None
+        user = tj.User.query.filter_by(username=DEMO_USER).first()
+        if user:
+            login_user(user)
+        return None
+
+    @app.after_request
+    def add_demo_badge(response):
+        if response.mimetype == "text/html" and not response.direct_passthrough:
+            body = response.get_data()
+            if b"</body>" in body:
+                response.set_data(body.replace(b"</body>", DEMO_BADGE + b"</body>", 1))
+        return response
+
+
+def make_demo_if_needed():
+    """First demo start: fill the demo folder with made-up trades (about 10 seconds)."""
+    if os.path.exists(os.path.join(app_config.DATA_DIR, "trading_journal.db")):
+        return
+    print("Making demo trades. This takes about 10 seconds the first time...")
+    from make_demo_data import build_demo
+    closed, still_open = build_demo(app_config.DATA_DIR, quiet=True)
+    print(f"Demo ready: {closed} closed trades, {still_open} open legs.")
+
+
 def main():
-    if IS_PREVIEW:
+    if IS_DEMO:
+        if sys.platform == "win32":
+            os.system("title Trader-Log DEMO (made-up trades) - close this window to quit")
+        print("DEMO: made-up trades in their own folder. Your real data is not touched.")
+    elif IS_PREVIEW:
         real = {os.path.normcase(os.path.abspath(p))
                 for p in (app_config._default_data_dir(), app_config.saved_data_dir_setting()) if p}
         if os.path.normcase(app_config.DATA_DIR) in real:
@@ -110,13 +189,16 @@ def main():
             "\"Data: use Google Drive\" once so the app finds the new folder.")
 
     # If the app is already open in another window, just show it again.
-    if already_running(PREFERRED_PORT) and looks_like_this_app(PREFERRED_PORT):
+    if already_running(PREFERRED_PORT) and looks_like_this_app(
+            PREFERRED_PORT, DEMO_MARKER if IS_DEMO else b"Trader-Log"):
         print("The app is already running. Opening it in your browser.")
         webbrowser.open(f"http://{HOST}:{PREFERRED_PORT}/")
         time.sleep(2)
         return
 
-    if not IS_PREVIEW:
+    if IS_DEMO:
+        make_demo_if_needed()
+    elif not IS_PREVIEW:
         import data_lock
         if not data_lock.check_before_start(app_config.DATA_DIR):
             print("Not opened. Nothing was changed.")
@@ -142,6 +224,8 @@ def main():
 
     if IS_PREVIEW:
         setup_preview(app)
+    if IS_DEMO:
+        setup_demo(app)
     updater.start_background_check(app, __version__)
 
     port = pick_port(PREFERRED_PORT)

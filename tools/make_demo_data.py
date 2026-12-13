@@ -10,6 +10,8 @@ first time and then opens the demo app. To run it by hand:
     python tools/make_demo_data.py                 # build the demo folder
     python tools/make_demo_data.py --fresh         # throw it away and build a new one
     python tools/make_demo_data.py --csv-only demo.csv   # just write the broker CSV
+    python tools/make_demo_data.py --samples samples --today 2026-12-13
+                                                   # rebuild the sample CSVs in samples/
 
 What it makes:
   * a login:  username "Demo Trader", password "demo"
@@ -272,37 +274,49 @@ def safe_to_reset(data_dir):
     return all(n == DEMO_USER for n in names)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data", default=os.getenv("TRADING_JOURNAL_DATA") or default_demo_dir(),
-                    help="demo data folder (default: %%USERPROFILE%%\\TradingJournal-demo)")
-    ap.add_argument("--months", type=int, default=8)
-    ap.add_argument("--seed", type=int, default=7, help="change for a different set of trades")
-    ap.add_argument("--fresh", action="store_true", help="delete the demo folder first")
-    ap.add_argument("--csv-only", metavar="FILE", help="only write a Schwab-style CSV and stop")
-    args = ap.parse_args()
+class DemoError(Exception):
+    """A reason the demo can't be built, in words for the person running it."""
 
-    builder = Builder(args.seed, args.months, dtm.date.today()).build()
 
-    if args.csv_only:
-        builder.write_csv(DEMO_ACCOUNTS[0][0], args.csv_only)
-        print(f"Wrote {args.csv_only}")
-        return
+def demo_csv_name(account):
+    return f"{account.replace(' ', '_')}_transactions.csv"
 
-    data_dir = os.path.abspath(args.data)
+
+def write_sample_csvs(builder, folder):
+    """One Schwab-style CSV per demo account, the files a new user can import to try the app."""
+    os.makedirs(folder, exist_ok=True)
+    paths = []
+    for name, _ in DEMO_ACCOUNTS:
+        path = os.path.join(folder, f"demo-schwab-{name.split()[-1].lower()}.csv")
+        builder.write_csv(name, path)
+        paths.append(path)
+    return paths
+
+
+def build_demo(data_dir, seed=7, months=8, fresh=False, today=None, quiet=False):
+    """Make a demo data folder: a "Demo Trader" login with made-up trades.
+
+    Used by this script and by the app's "Try the demo" button (launcher.py --demo).
+    Must run BEFORE the app module is imported anywhere else in this process,
+    because the app picks its database from TRADING_JOURNAL_DATA when imported.
+    Returns (closed trades, open legs)."""
+    say = (lambda *a: None) if quiet else print
+    builder = Builder(seed, months, today or dtm.date.today()).build()
+
+    data_dir = os.path.abspath(data_dir)
     real_dir = os.path.abspath(os.path.join(os.getenv("APPDATA") or os.path.expanduser("~"), "TradingJournal"))
     if os.path.normcase(data_dir) == os.path.normcase(real_dir):
-        sys.exit("That is the real app's data folder. Pick another folder for the demo.")
+        raise DemoError("That is the real app's data folder. Pick another folder for the demo.")
 
     if os.path.exists(os.path.join(data_dir, "trading_journal.db")):
-        if not args.fresh:
-            sys.exit(f"A demo already exists in {data_dir}. Use --fresh to rebuild it.")
+        if not fresh:
+            raise DemoError(f"A demo already exists in {data_dir}. Use --fresh to rebuild it.")
         if not safe_to_reset(data_dir):
-            sys.exit(f"{data_dir} has a database with real users in it. Not touching it.")
+            raise DemoError(f"{data_dir} has a database with real users in it. Not touching it.")
         try:
             shutil.rmtree(data_dir)
         except PermissionError:
-            sys.exit("The demo app is still open. Close its window (Trader-Log DEMO) and try again.")
+            raise DemoError("The demo app is still open. Close its window (Trader-Log DEMO) and try again.")
 
     os.makedirs(data_dir, exist_ok=True)
     with open(os.path.join(data_dir, ".env"), "w", encoding="utf-8") as f:
@@ -312,7 +326,8 @@ def main():
     # Point the app at the demo folder BEFORE importing it.
     os.environ["TRADING_JOURNAL_DESKTOP"] = "1"
     os.environ["TRADING_JOURNAL_DATA"] = data_dir
-    sys.path.insert(0, CODE_DIR)
+    if CODE_DIR not in sys.path:
+        sys.path.insert(0, CODE_DIR)
     import app as tj  # noqa: E402
 
     upload_dir = os.path.join(data_dir, "uploads")
@@ -329,15 +344,15 @@ def main():
             acc = tj.Account(name=name, broker="Schwab", user_id=user.id)
             tj.db.session.add(acc)
             tj.db.session.commit()
-            csv_path = os.path.join(upload_dir, f"{name.replace(' ', '_')}_transactions.csv")
+            csv_path = os.path.join(upload_dir, demo_csv_name(name))
             builder.write_csv(name, csv_path)
-            print(f"Importing {len(builder.rows[name])} rows into {name}...")
+            say(f"Importing {len(builder.rows[name])} rows into {name}...")
             tj.process_trades(csv_path, account_id=acc.id, user_id=user.id,
                               filename=os.path.basename(csv_path),
                               batch_id=tj.uuid.uuid4().hex[:8])
 
         # Name the strategies and sprinkle in tags and notes.
-        rng = random.Random(args.seed + 1)
+        rng = random.Random(seed + 1)
         accounts = {a.id: a.name for a in tj.Account.query.filter_by(user_id=user.id)}
         trades = tj.Trade.query.filter(tj.Trade.user_id == user.id,
                                        tj.Trade.security_type == "Option",
@@ -367,9 +382,40 @@ def main():
 
         closed = tj.Trade.query.filter_by(user_id=user.id, status="Closed").count()
         still_open = tj.Trade.query.filter_by(user_id=user.id, status="Open").count()
+    return closed, still_open
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data", default=os.getenv("TRADING_JOURNAL_DATA") or default_demo_dir(),
+                    help="demo data folder (default: %%USERPROFILE%%\\TradingJournal-demo)")
+    ap.add_argument("--months", type=int, default=8)
+    ap.add_argument("--seed", type=int, default=7, help="change for a different set of trades")
+    ap.add_argument("--fresh", action="store_true", help="delete the demo folder first")
+    ap.add_argument("--csv-only", metavar="FILE", help="only write a Schwab-style CSV and stop")
+    ap.add_argument("--samples", metavar="FOLDER",
+                    help="only write the sample CSVs shipped with the app (one per demo account) and stop")
+    ap.add_argument("--today", metavar="YYYY-MM-DD", help="pretend today is this date (trades end the day before)")
+    args = ap.parse_args()
+    today = dtm.date.fromisoformat(args.today) if args.today else dtm.date.today()
+
+    if args.csv_only or args.samples:
+        builder = Builder(args.seed, args.months, today).build()
+        if args.csv_only:
+            builder.write_csv(DEMO_ACCOUNTS[0][0], args.csv_only)
+            print(f"Wrote {args.csv_only}")
+        if args.samples:
+            for path in write_sample_csvs(builder, args.samples):
+                print(f"Wrote {path}")
+        return
+
+    try:
+        closed, still_open = build_demo(args.data, args.seed, args.months, args.fresh, today)
+    except DemoError as exc:
+        sys.exit(str(exc))
 
     print()
-    print(f"Demo ready in {data_dir}")
+    print(f"Demo ready in {os.path.abspath(args.data)}")
     print(f"  {closed} closed trades, {still_open} open legs")
     print(f'  Log in as "{DEMO_USER}", password "{DEMO_PASSWORD}"')
 

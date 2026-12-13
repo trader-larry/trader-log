@@ -43,6 +43,18 @@
                 <p class="mb-0 small text-muted">Your database, settings (.env) and backups are kept here, apart from the app, so updates never touch them.</p>
             </div>
         </div>
+
+        {% if demo_can_start %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-bold">Demo</div>
+            <div class="card-body">
+                <p class="small text-muted">Open a separate copy of the app full of made-up trades, to try features or show the app to someone without your real numbers. It has its own window and data; your data isn't touched.</p>
+                <form method="POST" action="{{ url_for('start_demo') }}">
+                    <button type="submit" class="btn btn-outline-primary"><i class="fas fa-flask me-1"></i> Open the demo</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

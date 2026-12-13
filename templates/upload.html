@@ -30,6 +30,10 @@
         <div style="border: 2px dashed #ccc; padding: 30px; border-radius: 8px; text-align: center; background: #fafafa;">
             <input type="file" name="file" accept=".csv" required id="csvFile" style="margin-bottom: 10px;">
             <p style="font-size: 0.85rem; color: #888;">Supported format: Broker CSV (Standard Header)</p>
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 0;">Just trying it out? Download a made-up Schwab file
+                (<a href="{{ url_for('sample_csv', name=sample_csvs[0]) }}">brokerage</a>,
+                <a href="{{ url_for('sample_csv', name=sample_csvs[1]) }}">IRA</a>)
+                and upload it to an account whose broker is Schwab.</p>
         </div>
 
         <div style="display: flex; gap: 10px;">
