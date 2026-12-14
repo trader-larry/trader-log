@@ -6207,9 +6207,32 @@ def reports_yearly():
     chart_years = [str(item['Year']) for item in sorted_stats]
     chart_pnl_values = [item['Return Net PnL'] for item in sorted_stats]
 
+    # Cumulative equity curve (one point per trading day), shown beside the
+    # bar chart. Uses the same trades and filters as the bars. Manual yearly
+    # summaries have no daily detail, so each one is added on Dec 31 of its
+    # year; that way the curve always ends at the total of all the bars.
+    daily_pnl = {}
+    for t in closed_trades:
+        if t.exit_date:
+            day = t.exit_date.date() if hasattr(t.exit_date, 'date') else t.exit_date
+            daily_pnl[day] = daily_pnl.get(day, 0.0) + (t.net_pnl or 0)
+    for h in hist_years:
+        day = datetime.date(h.year, 12, 31)
+        daily_pnl[day] = daily_pnl.get(day, 0.0) + (h.net_pnl or 0)
+
+    equity_dates = []
+    equity_values = []
+    running_balance = 0.0
+    for day in sorted(daily_pnl):
+        running_balance += daily_pnl[day]
+        equity_dates.append(day.strftime("%Y-%m-%d"))
+        equity_values.append(round(running_balance, 2))
+
     # --- 6. RENDER ---
     return render_template(
         'reports/yearly.html',
+        equity_dates_json=json.dumps(equity_dates),
+        equity_values_json=json.dumps(equity_values),
         trade_stats_list=trade_stats_list,
         time_stamp=time_stamp,
         chart_years_json=json.dumps(chart_years),
