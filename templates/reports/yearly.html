@@ -16,10 +16,22 @@
             <p class="mb-0 text-secondary">Please adjust your filters.</p>
         </div>
     {% else %}
-        <div class="custom-card-container mx-auto" style="max-width: 1000px;">
-        <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
-            <canvas id="yearlyPnLBarCanvas"></canvas>
-        </div>
+        {# Bar chart and cumulative equity curve side by side (stacked on narrow windows) #}
+        <div class="row g-3 mx-auto" style="max-width: 1600px;">
+            <div class="col-12 col-lg-6">
+                <div class="custom-card-container h-100">
+                <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                    <canvas id="yearlyPnLBarCanvas"></canvas>
+                </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="custom-card-container h-100">
+                <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
+                    <canvas id="yearlyEquityCanvas"></canvas>
+                </div>
+                </div>
+            </div>
         </div>
     {% endif %}
 </div>
@@ -150,6 +162,18 @@ function toggleHistoricalForm() {
 
 {% block scripts %}
 {% if has_data %}
+{# Shared equity chart: green above $0, red below. See static/js/equity_chart.js #}
+<script src="{{ url_for('static', filename='js/equity_chart.js') }}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        renderEquityChart('yearlyEquityCanvas', {{ equity_dates_json | safe }}, {{ equity_values_json | safe }}, {
+            title: 'Cumulative Net PnL',
+            tension: 0.03,
+            xLabel: 'year-month',
+            xMaxTicks: 8
+        });
+    });
+</script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         const canvasElement = document.getElementById('yearlyPnLBarCanvas');
@@ -224,21 +248,15 @@ function toggleHistoricalForm() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                layout: {
-                    padding: {
-                        top: 25 // Added padding so top bar labels aren't clipped by the top edge
-                    }
-                },
+
                 plugins: {
                     legend: { display: false },
                     title: {
                         display: true,
                         text: 'Yearly PnL Performance Chart',
                         color: initialPalette.textColor,
-                        font: { size: 20, weight: 'bold' },
-                        padding: {
-                            bottom: 30
-                        }
+                        font: { size: 16, weight: 'bold' },
+                        padding: { top: 10, bottom: 30 } // room for the label above the tallest bar
                     },
                     tooltip: {
                         backgroundColor: initialPalette.tooltipBg,
