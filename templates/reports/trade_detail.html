@@ -6,161 +6,135 @@
 {% block title %}Trade Detail: {{ trade.underlying }} (#{{ trade.id }}){% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+{% from "reports/_macros.html" import money, pnl_class %}
+
+{# Date only when the time is midnight (most imports have no time of day) #}
+{% macro trade_date(d) -%}
+{%- if not d -%}—
+{%- elif d.hour == 0 and d.minute == 0 -%}{{ d.strftime('%Y-%m-%d') }}
+{%- else -%}{{ d.strftime('%Y-%m-%d %H:%M') }}{%- endif -%}
+{%- endmacro %}
+
+<style>
+    .trade-chip {
+        display: inline-flex; align-items: center;
+        padding: 0.3em 0.75em; border-radius: 999px;
+        font-size: 0.85rem; font-weight: 600;
+        background: #f1f3f5; color: #343a40; border: 1px solid #dee2e6;
+    }
+    body[data-theme="dark"] .trade-chip { background: #1f2329; color: #e0e0e0; border-color: #444; }
+    .trade-fact-label {
+        font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em;
+        color: #6c757d; margin-bottom: 0.15rem;
+    }
+    body[data-theme="dark"] .trade-fact-label { color: #9da5ad; }
+    .trade-fact-value { font-size: 1.05rem; font-weight: 600; }
+    .trade-pnl-panel { border-left: 1px solid #dee2e6; }
+    body[data-theme="dark"] .trade-pnl-panel { border-left-color: #444; }
+    @media (max-width: 991.98px) { .trade-pnl-panel { border-left: 0; border-top: 1px solid #dee2e6; padding-top: 1rem; } }
+    .trade-settings { border-top: 1px solid #dee2e6; }
+    body[data-theme="dark"] .trade-settings { border-top-color: #444; }
+    .trade-settings label { min-width: 4.5rem; }
+    .trade-settings .form-select, .trade-settings .form-control { width: 200px; }
+    .trade-settings .btn { min-width: 4.5rem; }
+</style>
+
+<div class="d-flex justify-content-between align-items-start mb-4 gap-3">
     <div>
-        <h2>Trade Detail: <span class="text-primary">{{ trade.underlying }}</span></h2>
-    </div>   
-    <!-- <a href="#" onclick="history.back(); return false;" class="btn btn-warning shadow-sm">← Back to Previous Page</a> -->
-    <a href="javascript:history.back()" class="btn btn-warning shadow-sm">
+        <h2 class="mb-2">Trade Detail: <span class="text-primary">{{ trade.underlying }}</span></h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if trade.security_type %}<span class="trade-chip">{{ trade.security_type }}</span>{% endif %}
+            {% if trade.security_type == 'Option' and (trade.strike or trade.option_type) %}
+                <span class="trade-chip">{{ trade.strike }} {{ trade.option_type }}</span>
+            {% endif %}
+            {% if net_position > 0 %}
+                <span class="badge bg-success" style="font-size: 0.85rem;">LONG {{ net_position | clean_qty }}</span>
+                <span class="text-muted small">Avg. Entry <strong>{{ money(avg_price) }}</strong></span>
+            {% elif net_position < 0 %}
+                <span class="badge bg-danger" style="font-size: 0.85rem;">SHORT {{ net_position|abs | clean_qty }}</span>
+                <span class="text-muted small">Avg. Entry <strong>{{ money(avg_price) }}</strong></span>
+            {% else %}
+                <span class="badge bg-secondary" style="font-size: 0.85rem;">FLAT (CLOSED)</span>
+            {% endif %}
+        </div>
+    </div>
+    <a href="javascript:history.back()" class="btn btn-warning shadow-sm text-nowrap">
         ← Back To Previous Page
     </a>
 </div>
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="custom-card-container"> 
-            <div class="card-header py-3">
-                <h6 class="m-0 fw-bold text-primary">Execution Details</h6>
-            </div>
-
-            <div class="card-body">
-                <table class="table table-bordered mb-0">
-                    <tbody>
-                        <tr>
-                            <th width="35%">Underlying Symbol</th>
-                            <td class="fw-bold">{{ trade.underlying }}</td>
-                        </tr>
-                        <tr>
-                            <th>Security Type</th>
-                            <td>{{ trade.security_type }}</td>                           
-                        </tr>
-                        <tr>
-                            <th>Assigned Account</th>
-                            <td>
-                                <form action="{{ url_for('update_trade_account', trade_id=trade.id) }}" method="POST" class="d-flex gap-2 justify-content-center">
-                                    <select name="new_account_name" class="form-select form-select-sm text-center" style="border: 1px solid #3498db; max-width: 250px;">
-                                        {% for acc in all_accounts %}
-                                            <option value="{{ acc.name }}" 
-                                                {% if trade.account_id == acc.id %}selected{% endif %}>
-                                                {{ acc.name }}
-                                            </option>
-                                        {% endfor %}
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-primary">Move</button>
-                                </form>
-                            </td>
-                        </tr>                       
-                        <tr>
-                        <th>Strategy</th>
-                        <td>
-                            <form action="{{ url_for('update_trade_strategy', trade_id=trade.id) }}" method="POST" class="d-flex gap-2 justify-content-center">
-                                <input type="text" name="strategy" list="strategy-suggestions"
-                                    class="form-control form-control-sm text-center"
-                                    value="{{ trade.strategy or '' }}"
-                                    style="border: 1px solid #3498db; max-width: 250px;"
-                                    placeholder="Enter Strategy...">
-                                    
-                                <datalist id="strategy-suggestions">
-                                    {% for s in strategy_options %}
-                                        <option value="{{ s }}">
-                                    {% endfor %}
-                                </datalist>
-                                <button type="submit" class="btn btn-sm btn-primary">Assign</button>
-                            </form>
-                        </td>
-                        </tr>
-                        <tr>
-                        <th>Tags</th>
-                            <td>
-                                <div class="d-flex flex-wrap gap-1 justify-content-center">
-                                    {% if trade.tags %}
-                                        {% for tag in trade.tags.split(',') %}
-                                            {% if tag.strip() %}
-                                                <span class="badge rounded-pill bg-light text-dark border d-inline-flex align-items-center" style="padding: 0.4em 0.7em;">
-                                                    {{ tag.strip() }}
-                                                    <a href="{{ url_for('delete_trade_tag', trade_id=trade.id, tag_to_delete=tag.strip()) }}" 
-                                                    class="btn-close ms-2" style="font-size: 0.5rem;" aria-label="Remove"></a>
-                                                </span>
-                                            {% endif %}
-                                        {% endfor %}
-                                    {% else %}
-                                        <span class="text-muted small italic">No tags assigned</span>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th>Entry Date</th>
-                            <td>{{ trade.entry_date }}</td>
-                        </tr>
-                        <tr>
-                            <th>Exit Date</th>
-                            <td>{{ trade.exit_date or 'Open' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Current Position</th>
-                            <td>
-                                <div class="d-flex align-items-center justify-content-center gap-3">
-                                    {% if net_position > 0 %}
-                                        <span class="badge bg-success" style="font-size: 0.9rem;">LONG {{ net_position | clean_qty }}</span>
-                                        <span class="text-muted small">Avg. Entry: <strong>${{ "{:,.2f}".format(avg_price) }}</strong></span>
-                                    {% elif net_position < 0 %}
-                                        <span class="badge bg-danger" style="font-size: 0.9rem;">SHORT {{ net_position|abs | clean_qty }}</span>
-                                        <span class="text-muted small">Avg. Entry: <strong>${{ "{:,.2f}".format(avg_price) }}</strong></span>
-                                    {% else %}
-                                        <span class="badge bg-secondary" style="font-size: 0.9rem;">FLAT (CLOSED)</span>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th>Quantity</th>
-                            <td>{{ trade.quantity | clean_qty }}</td>
-                        </tr>
-                        {% if trade.security_type == 'Option' %}
-                        <tr>
-                            <th>Strike / Type</th>
-                            <td>{{ trade.strike }} {{ trade.option_type }}</td>
-                        </tr>
-                        {% endif %}
-                        <tr class="table-danger">
-                            <th>Danger Zone</th>
-                            <td>
-                                <form action="{{ url_for('delete_single_trade', trade_id=trade.id) }}" method="POST" 
-                                      onsubmit="return confirm('WARNING: Delete this trade and all its executions?');">
-                                    <button type="submit" class="btn btn-sm btn-danger">Delete Entire Trade</button>
-                                </form>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="custom-card-container"> 
-            <div class="card-header py-3">
-                <h6 class="m-0 fw-bold text-primary">Financial Summary</h6>
-            </div>
-            <div class="card-body text-center">
-                {% set net_pnl = trade.net_pnl or 0 %}
-                <h2 class="{{ 'text-success-bold' if net_pnl >= 0 else 'text-danger-bold' }} mb-0">
-                    ${{ "{:,.2f}".format(net_pnl) }}
-                </h2>
-                <p class="text-muted mb-4 small">Net Profit/Loss</p>
-                <hr>
-                <div class="row gy-2">
-                    <div class="col-6 text-muted">Gross PnL:</div>
-                    <div class="col-6 fw-bold">${{ "{:,.2f}".format(net_pnl + (trade.commission or 0) + (trade.fees or 0)) }}</div>
-                    
-                    <div class="col-6 text-muted">Commissions:</div>
-                    <div class="col-6 text-danger">${{ "{:,.2f}".format(trade.commission or 0) }}</div>
-                    
-                    <div class="col-6 text-muted">Fees:</div>
-                    <div class="col-6 text-danger">${{ "{:,.2f}".format(trade.fees or 0) }}</div>
+<div class="custom-card-container">
+    <div class="row g-4 p-2">
+        {# --- Left: the facts --- #}
+        <div class="col-lg-8">
+            <div class="row row-cols-2 row-cols-md-4 g-3">
+                <div class="col">
+                    <div class="trade-fact-label">Entry</div>
+                    <div class="trade-fact-value">{{ trade_date(trade.entry_date) }}</div>
                 </div>
+                <div class="col">
+                    <div class="trade-fact-label">Exit</div>
+                    <div class="trade-fact-value">
+                        {% if trade.exit_date %}{{ trade_date(trade.exit_date) }}{% else %}<span class="text-primary">Open</span>{% endif %}
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="trade-fact-label">{{ 'Held' if trade.exit_date else 'Open for' }}</div>
+                    <div class="trade-fact-value">
+                        {% if held_days is none %}—
+                        {% elif held_days == 0 %}Same day
+                        {% else %}{{ held_days }} day{{ '' if held_days == 1 else 's' }}{% endif %}
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="trade-fact-label">Quantity</div>
+                    <div class="trade-fact-value">{{ trade.quantity | clean_qty }}</div>
+                </div>
+            </div>
+
+            {# --- Change account / strategy --- #}
+            <div class="trade-settings mt-4 pt-3 d-flex flex-wrap align-items-center column-gap-4 row-gap-2">
+                <form action="{{ url_for('update_trade_account', trade_id=trade.id) }}" method="POST" class="d-flex align-items-center gap-2">
+                    <label class="trade-fact-label mb-0" for="new_account_name">Account</label>
+                    <select id="new_account_name" name="new_account_name" class="form-select form-select-sm">
+                        {% for acc in all_accounts %}
+                            <option value="{{ acc.name }}" {% if trade.account_id == acc.id %}selected{% endif %}>{{ acc.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Move</button>
+                </form>
+                <form action="{{ url_for('update_trade_strategy', trade_id=trade.id) }}" method="POST" class="d-flex align-items-center gap-2">
+                    <label class="trade-fact-label mb-0" for="strategy-input">Strategy</label>
+                    <input id="strategy-input" type="text" name="strategy" list="strategy-suggestions"
+                           class="form-control form-control-sm"
+                           value="{{ trade.strategy or '' }}" placeholder="Enter Strategy...">
+                    <datalist id="strategy-suggestions">
+                        {% for s in strategy_options %}
+                            <option value="{{ s }}">
+                        {% endfor %}
+                    </datalist>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Assign</button>
+                </form>
+            </div>
+        </div>
+
+        {# --- Right: the money --- #}
+        <div class="col-lg-4 trade-pnl-panel ps-lg-4">
+            {% set net_pnl = trade.net_pnl or 0 %}
+            <div class="trade-fact-label">Net Profit/Loss</div>
+            <div class="h2 mb-3 {{ pnl_class(net_pnl) }}">{{ money(net_pnl) }}</div>
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Gross PnL</span>
+                {% set gross = net_pnl + (trade.commission or 0) + (trade.fees or 0) %}
+                <span class="fw-bold {{ 'text-danger' if gross < 0 else '' }}">{{ money(gross) }}</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Commissions</span>
+                <span class="text-danger">{{ money(trade.commission or 0) }}</span>
+            </div>
+            <div class="d-flex justify-content-between small">
+                <span class="text-muted">Fees</span>
+                <span class="text-danger">{{ money(trade.fees or 0) }}</span>
             </div>
         </div>
     </div>
@@ -335,5 +309,15 @@
             </div>
         </div>
     </div>
+</div>
+
+{# Delete sits at the bottom, out of the way of everyday edits #}
+<div class="d-flex justify-content-end mb-4">
+    <form action="{{ url_for('delete_single_trade', trade_id=trade.id) }}" method="POST"
+          onsubmit="return confirm('WARNING: Delete this trade and all its executions?');">
+        <button type="submit" class="btn btn-sm btn-link text-danger text-decoration-none">
+            <i class="bi bi-trash"></i> Delete Trade
+        </button>
+    </form>
 </div>
 {% endblock %}
