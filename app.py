@@ -7460,9 +7460,16 @@ def trade_detail(trade_id):
     all_accounts = db.session.execute(db.select(Account).order_by(Account.name)).scalars().all()
 
     back_url = request.referrer if request.referrer else url_for('dashboard')
-    
+
+    # Calendar days between entry and exit (or today, while still open)
+    held_days = None
+    if trade.entry_date:
+        end = trade.exit_date or datetime.datetime.now()
+        held_days = max((end.date() - trade.entry_date.date()).days, 0)
+
     return render_template(
-        'reports/trade_detail.html', 
+        'reports/trade_detail.html',
+            held_days=held_days,
             trade=trade, 
             parent_trade=trade,          # This fixes the 'Undefined' error
             user_accounts=all_accounts,   # This makes the dropdown work
