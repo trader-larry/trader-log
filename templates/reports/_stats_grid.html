@@ -88,7 +88,7 @@
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted small fw-bold">Loss %</span>
-                        <span class="h6 mb-0 text-danger">{{ "{:.1f}%".format(100 - (win_percentage | replace('%', '') | float)) }}</span>
+                        <span class="h6 mb-0 text-danger">{{ loss_percentage | default("0.0%") }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted small fw-bold"># of Losses</span>
@@ -141,7 +141,8 @@
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted small fw-bold">Max Drawdown</span>
-                        <span class="h6 mb-0 text-danger">-${{ "{:,.2f}".format(max_drawdown_val|float) }}</span>
+                        {% set dd_val = max_drawdown_val|default(0)|float %}
+                        <span class="h6 mb-0 {{ 'text-danger' if dd_val > 0 else '' }}">{{ ('-$' if dd_val > 0 else '$') ~ "{:,.2f}".format(dd_val) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted small fw-bold">Avg Loss:Avg Win</span>
@@ -183,9 +184,10 @@
                         </span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Expectancy/Trade<span> (G/N)</span></span>
-                        <span class="h6 mb-0 {{ 'text-success' if expectancy_net|float > 0 else 'text-danger' }}">
-                            <span>{{ money(expectancy_gross|float) }} / </span>{{ money(expectancy_net|float) }}
+                        <span class="text-muted small fw-bold">Expectancy<span> (G/N)</span></span>
+                        <span class="h6 mb-0">
+                            <span class="{{ 'text-success' if expectancy_gross|default(0)|float > 0 else 'text-danger' }}">{{ money(expectancy_gross|default(0)|float) }}</span> /
+                            <span class="{{ 'text-success' if expectancy_net|default(0)|float > 0 else 'text-danger' }}">{{ money(expectancy_net|default(0)|float) }}</span>
                         </span>
                     </li>
                     {# Break-even win rate: |avg loss| / (avg win + |avg loss|) #}
