@@ -6218,14 +6218,21 @@ def reports_yearly():
     chart_years = [str(item['Year']) for item in sorted_stats]
     chart_pnl_values = [item['Return Net PnL'] for item in sorted_stats]
 
-    # Cumulative equity curve (one point per trading day), shown beside the
-    # bar chart. Uses the same trades and filters as the bars. Manual yearly
-    # summaries have no daily detail, so each one is added on Dec 31 of its
-    # year; that way the curve always ends at the total of all the bars.
+    # Cumulative equity curve, shown beside the bar chart. Uses the same trades
+    # and filters as the bars, so it always ends at the total of all the bars.
+    # - Years with only live trades: one point per trading day.
+    # - Years with a manual yearly summary have no daily detail, so the whole
+    #   year (manual total plus any live trades in it) is one point on Dec 31.
+    #   The chart draws a straight line to it from the previous year's end,
+    #   a gradual slope instead of a flat line and a jump at year end.
+    # - If the curve starts with a manual year, it begins at $0 on Jan 1.
+    hist_year_set = {h.year for h in hist_years}
     daily_pnl = {}
     for t in closed_trades:
         if t.exit_date:
             day = t.exit_date.date() if hasattr(t.exit_date, 'date') else t.exit_date
+            if day.year in hist_year_set:
+                day = datetime.date(day.year, 12, 31)
             daily_pnl[day] = daily_pnl.get(day, 0.0) + (t.net_pnl or 0)
     for h in hist_years:
         day = datetime.date(h.year, 12, 31)
@@ -6234,14 +6241,11 @@ def reports_yearly():
     equity_dates = []
     equity_values = []
     running_balance = 0.0
-    # A manual yearly summary is one point on Dec 31, so when the curve starts
-    # with one, begin it at $0 on Jan 1 of that year; the line then spans the
-    # whole year instead of starting at the year-end total.
-    hist_days = {datetime.date(h.year, 12, 31) for h in hist_years}
-    if daily_pnl and min(daily_pnl) in hist_days:
+    if daily_pnl:
         first_day = min(daily_pnl)
-        equity_dates.append(datetime.date(first_day.year, 1, 1).strftime("%Y-%m-%d"))
-        equity_values.append(0.0)
+        if first_day.year in hist_year_set:
+            equity_dates.append(datetime.date(first_day.year, 1, 1).strftime("%Y-%m-%d"))
+            equity_values.append(0.0)
     for day in sorted(daily_pnl):
         running_balance += daily_pnl[day]
         equity_dates.append(day.strftime("%Y-%m-%d"))
