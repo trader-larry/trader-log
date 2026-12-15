@@ -6234,6 +6234,14 @@ def reports_yearly():
     equity_dates = []
     equity_values = []
     running_balance = 0.0
+    # A manual yearly summary is one point on Dec 31, so when the curve starts
+    # with one, begin it at $0 on Jan 1 of that year; the line then spans the
+    # whole year instead of starting at the year-end total.
+    hist_days = {datetime.date(h.year, 12, 31) for h in hist_years}
+    if daily_pnl and min(daily_pnl) in hist_days:
+        first_day = min(daily_pnl)
+        equity_dates.append(datetime.date(first_day.year, 1, 1).strftime("%Y-%m-%d"))
+        equity_values.append(0.0)
     for day in sorted(daily_pnl):
         running_balance += daily_pnl[day]
         equity_dates.append(day.strftime("%Y-%m-%d"))
