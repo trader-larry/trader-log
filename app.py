@@ -2198,6 +2198,20 @@ def apply_global_filters(query, ignore_dates=False, is_dividend_detail=False):
     
     return query, filters
 
+def pct_label(part, whole):
+    """Percent with one decimal that never overstates: it reads 100.0% only when
+    part == whole and 0.0% only when part == 0 (edge values are cut, not rounded)."""
+    if not whole:
+        return "0.0%"
+    pct = part / whole * 100
+    shown = round(pct, 1)
+    if part < whole and shown >= 100:
+        shown = math.floor(pct * 10) / 10
+    if part > 0 and shown <= 0:
+        shown = 0.1
+    return f"{shown:.1f}%"
+
+
 def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', start_date_str=None, end_date_str=None):
     # closed_trades = [t for t in all_trades if (t.status or "").lower() == 'closed']
     closed_trades = get_valid_closed_trades(all_trades)
@@ -2210,7 +2224,8 @@ def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', st
                 'total_net_pnl': 0.0,
                 'total_gross_pnl': 0.0,
                 'total_costs': 0.0,
-                'win_percentage': "0.00%",
+                'win_percentage': "0.0%",
+                'loss_percentage': "0.0%",
                 'profit_factor': "0.00",
                 'avg_win': 0.0,
                 'avg_loss': 0.0,
@@ -2352,15 +2367,10 @@ def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', st
     # Calculate Total Gross PnL for the Return Gross $ card
     total_gross_pnl_value = total_net_pnl_value + realized_costs
 
-    # --- NEW EXPECTANCY LOGIC MOVED HERE ---
-    # 1. Calculate the Net expectancy (using the formula we had)
-    expectancy_net = (win_rate * avg_win_val) + ((1 - win_rate) * avg_loss_val)
-    
-    # 2. Calculate the average cost per trade
-    avg_cost_per_trade = (realized_costs / total_closed_trades) if total_closed_trades > 0 else 0.0
-    
-    # 3. Add them together to get Gross
-    expectancy_gross = expectancy_net + avg_cost_per_trade 
+    # --- EXPECTANCY: average PnL per closed trade ---
+    # Total PnL / trades, so break-even ($0) trades count as $0, not as average losses.
+    expectancy_net = (total_net_pnl_value / total_closed_trades) if total_closed_trades > 0 else 0.0
+    expectancy_gross = (total_gross_pnl_value / total_closed_trades) if total_closed_trades > 0 else 0.0
 
     # --- AVG PNL PER DAY CALCULATION ---
     # 1. Use exit_date (so money realized today counts as today's work)
@@ -2418,7 +2428,8 @@ def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', st
         'total_gross_pnl': total_gross_pnl_value,
         'total_costs': (total_commissions_value + total_fees_value),
         'profit_factor': f"{profit_factor_value:.2f}" if isinstance(profit_factor_value, float) else profit_factor_value,
-        'win_percentage': f"{win_rate * 100:.2f}%",
+        'win_percentage': pct_label(len(winning_trades), total_closed_trades),
+        'loss_percentage': pct_label(len(losing_trades), total_closed_trades),
         'avg_win': avg_win_val,
         'avg_loss': avg_loss_val,
         'gross_profit': gross_profit,
