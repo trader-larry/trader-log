@@ -13,8 +13,15 @@
  *       tension: 0.3,                  // optional line smoothing
  *       xLabel: 'month-day',           // optional: 'month-day' (MM-DD) or 'year-month' (YYYY-MM)
  *       xMaxTicks: 10,                 // optional
- *       xRotation: 60                  // optional, fixed label angle
+ *       xRotation: 60,                 // optional, fixed label angle
+ *       timeAxis: true                 // optional: space points by real date
  *     });
+ *
+ * timeAxis: by default every point gets the same width on the x axis. With
+ * timeAxis: true the x axis is a real timeline instead, so a year that has
+ * only one point (e.g. a manual yearly summary) takes a year of width, the
+ * same as a year with hundreds of daily points. Labels go on Jan 1 of each
+ * year (or the 1st of the month for short ranges). Dates must be YYYY-MM-DD.
  *   </script>
  */
 (function () {
@@ -76,10 +83,50 @@
         return label;
     }
 
+    // 'YYYY-MM-DD' -> ms since epoch (UTC), or NaN.
+    function dateToMs(label) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(label || '');
+        return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN;
+    }
+
+    function msToDate(ms) {
+        return new Date(ms).toISOString().substring(0, 10);
+    }
+
+    // Tick positions for a timeline: Jan 1 of each year, or the 1st of every
+    // N months for shorter ranges, keeping at most maxTicks labels.
+    function timeTicks(minMs, maxMs, maxTicks) {
+        const start = new Date(minMs);
+        const end = new Date(maxMs);
+        const months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+            (end.getUTCMonth() - start.getUTCMonth());
+        const steps = [1, 2, 3, 6, 12, 24, 60];
+        let step = steps.find((s) => months / s <= maxTicks) || 120;
+        if (months > 24 && step < 12) step = 12;   // long ranges: whole years only
+        const ticks = [];
+        let y = start.getUTCFullYear();
+        let mo = step >= 12 ? 0 : Math.floor(start.getUTCMonth() / step) * step;
+        for (;;) {
+            const t = Date.UTC(y, mo, 1);
+            if (t > maxMs) break;
+            if (t >= minMs) ticks.push({ value: t, yearly: step >= 12 });
+            mo += step;
+            while (mo >= 12) { mo -= 12; y += 1; }
+        }
+        return ticks;
+    }
+
     window.renderEquityChart = function (canvasId, labels, values, opts) {
         const canvas = document.getElementById(canvasId);
         if (!canvas || typeof Chart === 'undefined') return null;
         opts = opts || {};
+
+        const timeAxis = !!opts.timeAxis;
+        let data = values;
+        if (timeAxis) {
+            data = labels.map((d, i) => ({ x: dateToMs(d), y: values[i] }))
+                .filter((pt) => !isNaN(pt.x));
+        }
 
         let p = palette(isDark());
 
@@ -97,13 +144,47 @@
             xTicks.maxRotation = opts.xRotation;
         }
 
+        let xScale = {
+            grid: { display: false },
+            ticks: xTicks
+        };
+        if (timeAxis && data.length) {
+            const minMs = data[0].x;
+            const maxMs = data[data.length - 1].x;
+            xScale = {
+                type: 'linear',
+                min: minMs,
+                max: maxMs,
+                grid: { display: false },
+                // Put labels on real calendar dates instead of round numbers.
+                afterBuildTicks: (axis) => {
+                    axis.ticks = timeTicks(minMs, maxMs, opts.xMaxTicks || 10)
+                        .map((t) => ({ value: t.value, yearly: t.yearly }));
+                },
+                ticks: {
+                    color: p.text,
+                    font: { size: 11 },
+                    autoSkip: false,
+                    callback: function (value, index, ticks) {
+                        const d = msToDate(value);
+                        const t = ticks[index];
+                        return t && t.yearly ? d.substring(0, 4) : d.substring(0, 7);
+                    }
+                }
+            };
+            if (opts.xRotation !== undefined) {
+                xScale.ticks.minRotation = opts.xRotation;
+                xScale.ticks.maxRotation = opts.xRotation;
+            }
+        }
+
         const chart = new Chart(canvas.getContext('2d'), {
             type: 'line',
             data: {
-                labels: labels,
+                labels: timeAxis ? undefined : labels,
                 datasets: [{
                     label: 'Equity Balance',
-                    data: values,
+                    data: data,
                     borderColor: (ctx) => splitAtZero(ctx, p),
                     fill: {
                         target: 'origin',
@@ -114,7 +195,7 @@
                     borderWidth: 2,
                     pointRadius: 0,
                     pointHoverRadius: 6,
-                    pointHoverBackgroundColor: (ctx) => (ctx.raw < 0 ? p.red : p.green),
+                    pointHoverBackgroundColor: (ctx) => (ctx.parsed.y < 0 ? p.red : p.green),
                     pointHoverBorderColor: () => p.hoverBorder,
                     pointHoverBorderWidth: 2
                 }]
@@ -122,7 +203,9 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
+                interaction: timeAxis
+                    ? { mode: 'nearest', axis: 'x', intersect: false }
+                    : { mode: 'index', intersect: false },
                 plugins: {
                     legend: { display: false },
                     title: {
@@ -142,16 +225,16 @@
                         cornerRadius: 6,
                         displayColors: false,
                         callbacks: {
+                            title: (items) => (timeAxis && items.length
+                                ? msToDate(items[0].parsed.x)
+                                : (items.length ? items[0].label : '')),
                             label: (ctx) => 'Equity: ' + money(ctx.parsed.y, 2),
                             labelTextColor: (ctx) => (ctx.parsed.y < 0 ? p.red : p.text)
                         }
                     }
                 },
                 scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: xTicks
-                    },
+                    x: xScale,
                     y: {
                         grid: {
                             // Make the $0 line stand out from the other grid lines.

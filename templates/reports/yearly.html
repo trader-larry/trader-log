@@ -169,8 +169,10 @@ function toggleHistoricalForm() {
         renderEquityChart('yearlyEquityCanvas', {{ equity_dates_json | safe }}, {{ equity_values_json | safe }}, {
             title: 'Cumulative Net PnL',
             tension: 0.03,
-            xLabel: 'year-month',
-            xMaxTicks: 8
+            xMaxTicks: 8,
+            // Real timeline: manual yearly summaries (one point per year) get a
+            // full year of width, same as years with daily trades.
+            timeAxis: true
         });
     });
 </script>
