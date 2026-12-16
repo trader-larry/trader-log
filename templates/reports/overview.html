@@ -20,6 +20,7 @@
 {# Share view toggle goes at the bottom of the page instead, out of screenshots #}
 {% set share_toolbar_external = true %}
 {% set stats_grid_boxed = true %}
+{% set show_monthly_bars = true %}
 {% include "reports/_stats_grid.html" %}
 
 {% if has_data %}
@@ -43,12 +44,16 @@
 {% if has_data %}
 {# Shared equity chart: green above $0, red below. See static/js/equity_chart.js #}
 <script src="{{ url_for('static', filename='js/equity_chart.js') }}"></script>
+<script src="{{ url_for('static', filename='js/monthly_pnl_chart.js') }}"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         renderEquityChart('interactiveEquityCanvas', {{ chart_dates_json | safe }}, {{ chart_values_json | safe }}, {
             title: 'Cumulative Net PnL',
             tension: 0.03,
-            xMaxTicks: 10
+            xMaxTicks: 8
+        });
+        renderMonthlyPnlChart('monthlyPnlCanvas', {{ monthly_pnl_labels_json | safe }}, {{ monthly_pnl_values_json | safe }}, {
+            title: 'Monthly Net PnL'
         });
     });
 </script>
