@@ -38,70 +38,9 @@
 </div>
 
 <!-- STREAMLINED PUBLIC-FACING METRIC CARDS -->
-<div class="custom-card-container">
-    {# Trading results only: dividends are left out of both recap pages #}
-    {% set total_realized_pnl = total_net_pnl|default(0)|float %}
-
-    <div class="row g-3">
-        <!-- Gross PnL -->
-        <div class="col">
-            <div class="card h-100 shadow-sm border-1 bg-light">
-                <div class="card-body text-center py-3">
-                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Gross PnL</span>
-                    <span class="h4 mb-0 {{ pnl_class(total_gross_pnl) }}">{{ money(total_gross_pnl) }}</span>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Transaction Costs -->
-        <div class="col">
-            <div class="card h-100 shadow-sm border-1 bg-light">
-                <div class="card-body text-center py-3">
-                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Costs &amp; Fees</span>
-                    <span class="h4 mb-0 text-danger-bold">-${{ "{:,.2f}".format(total_costs|default(0)|float) }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Net Realized PnL (Matches layout pattern exactly without standing out) -->
-        <div class="col">
-            <div class="card h-100 shadow-sm border-1 bg-light">
-                <div class="card-body text-center py-3">
-                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Net Realized PnL</span>
-                    <span class="h4 mb-0 fw-bold {% if total_realized_pnl >= 0 %}text-success-bold{% else %}text-danger-bold{% endif %}">
-                        {{ money(total_realized_pnl) }}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Average PnL / Day -->
-        <div class="col">
-            <div class="card h-100 shadow-sm border-1 bg-light">
-                <div class="card-body text-center py-3">
-                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Avg PnL / Day</span>
-                    <span class="h4 mb-0 fw-bold {% if avg_pnl_per_day|float >= 0 %}text-success-bold{% else %}text-danger-bold{% endif %}">
-                        {{ money(avg_pnl_per_day|default(0)|float) }}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Green Days: winning days out of days with closed trades -->
-        <div class="col">
-            <div class="card h-100 shadow-sm border-1 bg-light">
-                <div class="card-body text-center py-3">
-                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Green Days</span>
-                    {% if trading_days %}
-                    <span class="h4 mb-0 fw-bold text-success-bold">{{ green_days_label }}</span>
-                    <span class="small text-muted d-block">{{ green_days }} of {{ trading_days }} days</span>
-                    {% else %}
-                    <span class="h4 mb-0 text-muted">N/A</span>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
+{# Trading results only: dividends are left out of both recap pages.
+   The first five cards are shared (_summary_cards.html); this page adds its last card. #}
+{% set summary_extra_card %}
         <!-- Best Day -->
         <div class="col">
             <div class="card h-100 shadow-sm border-1 bg-light">
@@ -116,8 +55,8 @@
                 </div>
             </div>
         </div>
-    </div>
-</div>
+{% endset %}
+{% include "reports/_summary_cards.html" %}
 
         <!-- Risk Reward Multiple -->
         <!-- <div class="col">

@@ -1,0 +1,74 @@
+{# Summary cards: Gross PnL, Costs & Fees, Net PnL, Avg PnL / Day, Green Days.
+   Used by the Monthly Recap, Annual Recap and Overview pages.
+   Needs: total_gross_pnl, total_costs, total_net_pnl, avg_pnl_per_day (from
+   get_detailed_performance_stats) and trading_days, green_days, green_days_label
+   (from get_recap_day_stats in app.py).
+   A page can add its own last card(s) by setting, before the include:
+     {% set summary_extra_card %}<div class="col">...</div>{% endset %}
+   and extra classes for the outer box with {% set summary_class = "mb-4" %}.  #}
+{% from "reports/_macros.html" import money, pnl_class %}
+{% set summary_net = total_net_pnl|default(0)|float %}
+{% set summary_per_day = avg_pnl_per_day|default(0)|float %}
+<div class="custom-card-container {{ summary_class|default('') }}">
+    <div class="row g-3">
+        <!-- Gross PnL -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Gross PnL</span>
+                    <span class="h4 mb-0 {{ pnl_class(total_gross_pnl|default(0)) }}">{{ money(total_gross_pnl|default(0)) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Costs -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Costs &amp; Fees</span>
+                    <span class="h4 mb-0 text-danger-bold">-${{ "{:,.2f}".format(total_costs|default(0)|float) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Net PnL -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Net PnL</span>
+                    <span class="h4 mb-0 fw-bold {% if summary_net >= 0 %}text-success-bold{% else %}text-danger-bold{% endif %}">
+                        {{ money(summary_net) }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Average PnL / Day -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Avg PnL / Day</span>
+                    <span class="h4 mb-0 fw-bold {% if summary_per_day >= 0 %}text-success-bold{% else %}text-danger-bold{% endif %}">
+                        {{ money(summary_per_day) }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Green Days: winning days out of days with closed trades -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-1 bg-light">
+                <div class="card-body text-center py-3">
+                    <span class="text-uppercase text-muted fw-bold tracking-wider small d-block mb-1">Green Days</span>
+                    {% if trading_days %}
+                    <span class="h4 mb-0 fw-bold text-success-bold">{{ green_days_label }}</span>
+                    <span class="small text-muted d-block">{{ "{:,}".format(green_days) }} of {{ "{:,}".format(trading_days) }} days</span>
+                    {% else %}
+                    <span class="h4 mb-0 text-muted">N/A</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% if summary_extra_card is defined %}{{ summary_extra_card }}{% endif %}
+    </div>
+</div>
