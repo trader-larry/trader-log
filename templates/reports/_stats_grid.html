@@ -100,11 +100,11 @@
                         <span class="h6 mb-0">{{ "{:,.0f}".format(num_winning_trades | default(0)) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Gross Profit ÷ # of Wins (after commissions and fees).">Avg Win</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Total Won ÷ # of Wins (after commissions and fees).">Avg Win</span>
                         <span class="h6 mb-0 text-success">{{ money(avg_win) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Sum of Net P&amp;L of every winning trade (after commissions and fees).&#10;Not the same as Gross in PnL (G/N), which is before costs.">Gross Profit</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Sum of Net P&amp;L of every winning trade (after commissions and fees).">Total Won</span>
                         <span class="h6 mb-0 text-success">{{ money(gross_profit|default(0)|float) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
@@ -136,11 +136,11 @@
                         <span class="h6 mb-0">{{ "{:,.0f}".format(num_losing_trades | default(0)) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Gross Loss ÷ # of Losses (after commissions and fees).">Avg Loss</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Total Lost ÷ # of Losses (after commissions and fees).">Avg Loss</span>
                         <span class="h6 mb-0 text-danger">{{ money(avg_loss) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Sum of Net P&amp;L of every losing trade (after commissions and fees).&#10;Not the same as Gross in PnL (G/N), which is before costs.">Gross Loss</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Sum of Net P&amp;L of every losing trade (after commissions and fees).">Total Lost</span>
                         <span class="h6 mb-0 text-danger">{{ money(gross_loss|default(0)|float) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
@@ -168,7 +168,7 @@
                         <span class="h6 mb-0 fw-bold text-info">{{ "%.2f"|format(sortino_ratio|float) }}</span>
                     </li> -->
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Gross Profit ÷ |Gross Loss|.&#10;Above 1.00 means winners made more than losers lost. With no losing trades it can't divide, so it shows Gross Profit.">Profit Factor</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Total Won ÷ |Total Lost|.&#10;Above 1.00 means winners made more than losers lost. With no losing trades it can't divide, so it shows Total Won.">Profit Factor</span>
                         <span class="h6 mb-0 text-info fw-bold">{{ profit_factor }}</span>
                     </li>
                     <!-- <li class="list-group-item d-flex justify-content-between align-items-center">
