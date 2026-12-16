@@ -59,48 +59,7 @@
 </div>
 {% endif %}
 
-<div class="row mb-4">
-    <div class="col-md-3 mb-3 mb-md-0">
-        <div class="card h-100 shadow-sm stat-card">
-            <div class="card-body text-center py-2">
-                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Daily Net PnL</small>
-                <h4 class="mb-0 {{ 'text-success' if total_net_pnl > 0 else 'text-danger' if total_net_pnl < 0 else 'text-muted' }}">
-                    ${{ "{:,.2f}".format(total_net_pnl | default(0)) }}
-                </h4>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3 mb-3 mb-md-0">
-        <div class="card h-100 shadow-sm stat-card">
-            <div class="card-body text-center py-2">
-                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Win %</small>
-                <h4 class="mb-0 {{ 'text-success' if (win_percentage | replace('%', '') | float) >= 50 else 'text-danger' }}">
-                    {{ win_percentage | default('0%') }}
-                </h4>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3 mb-3 mb-md-0">
-        <div class="card h-100 shadow-sm stat-card">
-            <div class="card-body text-center py-2">
-                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Trades Closed</small>
-                <h4 class="mb-0">{{ total_trades_value | default(0) | int }}</h4>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm stat-card">
-            <div class="card-body text-center py-2">
-                <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.7rem;">Daily Profit Factor</small>
-                <h4 class="mb-0 text-info">{{ profit_factor | default('0.00') }}</h4>
-            </div>
-        </div>
-    </div>
-</div>
-
+{% set stats_grid_boxed = true %}
 {% include "reports/_stats_grid.html" %}
 
 {% include "reports/_trade_table.html" %}
