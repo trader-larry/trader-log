@@ -11,6 +11,12 @@
     <p class="text-muted small">{{ start_date }} to {{ end_date }}</p>
     </div>
 
+{% if has_data %}
+{# Same summary cards as the top of the Monthly / Annual Recap pages #}
+{% set summary_class = "mb-4" %}
+{% include "reports/_summary_cards.html" %}
+{% endif %}
+
 {# Share view toggle goes at the bottom of the page instead, out of screenshots #}
 {% set share_toolbar_external = true %}
 {% include "reports/_stats_grid.html" %}

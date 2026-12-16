@@ -4032,6 +4032,9 @@ def reports_overview():
     # 5. TOP / BOTTOM CARDS (same as the recap pages)
     top_strategies, top_symbols, bottom_symbols = get_recap_breakdown(closed_trades)
 
+    # 6. SUMMARY CARDS' GREEN DAYS (same helper as the recap pages)
+    day_stats = get_recap_day_stats(get_valid_closed_trades(closed_trades))
+
     return render_template(
         'reports/overview.html',
         chart_metric=chart_metric,
@@ -4039,6 +4042,7 @@ def reports_overview():
         top_symbols=top_symbols,
         bottom_symbols=bottom_symbols,
         time_stamp=int(time.time()),
+        **day_stats,
         **stats,    
         **filters 
     )
