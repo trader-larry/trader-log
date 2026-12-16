@@ -114,6 +114,8 @@
                 var el = doc.getElementById(target.id);
                 if (!el) return;
                 el.style.padding = '16px';
+                // Leave hover helpers (stat tooltips' dotted underline) out of the picture.
+                doc.body.classList.add('capturing');
                 el.querySelectorAll('*').forEach(function (box) {
                     var oy = doc.defaultView.getComputedStyle(box).overflowY;
                     if (oy === 'auto' || oy === 'scroll') {

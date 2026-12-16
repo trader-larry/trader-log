@@ -41,6 +41,47 @@
 {% endif %}
 
 {# 2. THE 4 METRIC CARDS BELOW #}
+{# Hover (or tab to) a dotted stat name to see how it's calculated.
+   Pure CSS so it works offline; hidden in downloaded images. #}
+<style>
+    .stat-tip {
+        position: relative;
+        cursor: help;
+        text-decoration: underline dotted;
+        text-decoration-color: rgba(108, 117, 125, .7);
+        text-underline-offset: 3px;
+        outline: none;
+    }
+    .stat-tip::after {
+        content: attr(data-tip);
+        position: absolute;
+        left: 0;
+        bottom: calc(100% + 6px);
+        width: max-content;
+        max-width: 260px;
+        white-space: pre-line;
+        text-align: left;
+        font-size: .8rem;
+        font-weight: 400;
+        line-height: 1.35;
+        color: #fff;
+        background: #212529;
+        padding: .45rem .6rem;
+        border-radius: .375rem;
+        box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .25);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .12s ease-in-out;
+        pointer-events: none;
+        z-index: 1080;
+    }
+    .stat-tip:hover::after,
+    .stat-tip:focus-visible::after { opacity: 1; visibility: visible; }
+    body[data-theme="dark"] .stat-tip::after { color: #212529; background: #f1f3f5; }
+    .capturing .stat-tip { text-decoration: none; }
+    .capturing .stat-tip::after { display: none; }
+</style>
+
 
 
 <div id="stats-grid-cards" class="row g-3 mb-4">
@@ -51,7 +92,7 @@
             <div class="card-body p-0">
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Win %</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Winning trades ÷ closed trades.&#10;A trade that closed at exactly $0 counts as neither a win nor a loss. Never rounded up to 100%.">Win %</span>
                         <span class="h6 mb-0 text-success">{{ win_percentage }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -59,11 +100,11 @@
                         <span class="h6 mb-0">{{ "{:,.0f}".format(num_winning_trades | default(0)) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Avg Win</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Total Won ÷ # of Wins (after commissions and fees).">Avg Win</span>
                         <span class="h6 mb-0 text-success">{{ money(avg_win) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Gross Profit</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Sum of Net P&amp;L of every winning trade (after commissions and fees).">Total Won</span>
                         <span class="h6 mb-0 text-success">{{ money(gross_profit|default(0)|float) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
@@ -71,7 +112,7 @@
                         <span class="h6 mb-0 text-success">{{ money(biggest_win) }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Max Win Streak</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Most winning trades in a row, in exit-date order.&#10;A $0 trade ends the streak.">Max Win Streak</span>
                         <span class="h6 mb-0 text-success">{{ max_win_streak }}</span>
                     </li>
                     <p></p>
@@ -87,7 +128,7 @@
             <div class="card-body p-0">
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Loss %</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Losing trades ÷ closed trades.&#10;A trade that closed at exactly $0 counts as neither a win nor a loss.">Loss %</span>
                         <span class="h6 mb-0 text-danger">{{ loss_percentage | default("0.0%") }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -95,11 +136,11 @@
                         <span class="h6 mb-0">{{ "{:,.0f}".format(num_losing_trades | default(0)) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Avg Loss</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Total Lost ÷ # of Losses (after commissions and fees).">Avg Loss</span>
                         <span class="h6 mb-0 text-danger">{{ money(avg_loss) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Gross Loss</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Sum of Net P&amp;L of every losing trade (after commissions and fees).">Total Lost</span>
                         <span class="h6 mb-0 text-danger">{{ money(gross_loss|default(0)|float) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
@@ -107,7 +148,7 @@
                         <span class="h6 mb-0 text-danger">{{ money(biggest_loss) }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Max Loss Streak</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Most losing trades in a row, in exit-date order.&#10;A $0 trade ends the streak.">Max Loss Streak</span>
                         <span class="h6 mb-0 text-danger">{{ max_loss_streak }}</span>
                     </li>
                     <p></p>
@@ -127,7 +168,7 @@
                         <span class="h6 mb-0 fw-bold text-info">{{ "%.2f"|format(sortino_ratio|float) }}</span>
                     </li> -->
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Profit Factor</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Total Won ÷ |Total Lost|.&#10;Above 1.00 means winners made more than losers lost. With no losing trades it can't divide, so it shows Total Won.">Profit Factor</span>
                         <span class="h6 mb-0 text-info fw-bold">{{ profit_factor }}</span>
                     </li>
                     <!-- <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -135,17 +176,17 @@
                         <span class="h6 mb-0 text-info">{{ "%.2f"|format(recovery_factor|float) }}</span>
                     </li> -->
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Sharpe Ratio</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Daily, annualized:&#10;(average daily Net P&amp;L ÷ standard deviation of daily Net P&amp;L) × √252.&#10;Only days with a closed trade count. No risk-free rate. N/A with fewer than 2 trading days.">Sharpe Ratio</span>
                         {% set sharpe_val = sharpe_ratio|default(0)|float %}
                         <span class="h6 mb-0 {{ 'text-danger' if sharpe_val < 0 else 'text-primary' }} fw-bold">{{ "%.2f"|format(sharpe_val) if sharpe_val != 0 else "N/A" }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Max Drawdown</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Biggest drop in running Net P&amp;L from a high point to a later low, adding trades one by one in exit-date order.">Max Drawdown</span>
                         {% set dd_val = max_drawdown_val|default(0)|float %}
                         <span class="h6 mb-0 {{ 'text-danger' if dd_val > 0 else '' }}">{{ ('-$' if dd_val > 0 else '$') ~ "{:,.2f}".format(dd_val) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Avg Loss:Avg Win</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="1 : (Avg Win ÷ |Avg Loss|).&#10;1:2.00 means the average win is twice the average loss.">Avg Loss:Avg Win</span>
                         <span class="h6 mb-0">1:{{ "%.2f"|format(r_multiple|float) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
@@ -153,7 +194,7 @@
                         <span class="h6 mb-0">{{ underlyings_count|default(0) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Costs</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Commissions + fees on the closed trades shown.">Costs</span>
                         <span class="h6 mb-0">{{ money(total_costs|default(0)|float) }}</span>
                     </li>
                     <!-- <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -177,14 +218,14 @@
             <div class="card-body p-0">
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
-                        <span class="text-muted small fw-bold">PnL<span> (G/N)</span></span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Total P&amp;L of all closed trades.&#10;G (Gross) = before commissions and fees.&#10;N (Net) = after: Gross − Costs.">PnL<span> (G/N)</span></span>
                         <span class="h6 mb-0 fw-bold">
                             <span><span class="{{ 'text-secondary' if total_gross_pnl|default(0)|float >= 0 else 'text-danger' }} small">{{ money(total_gross_pnl | default(0), 0) }}</span> / </span>
                             <span class="{{ 'text-success' if total_net_pnl|default(0)|float >= 0 else 'text-danger' }}">{{ money(total_net_pnl | default(0), 0) }}</span>
                         </span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Expectancy<span> (G/N)</span></span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Average P&amp;L per closed trade: total P&amp;L ÷ closed trades.&#10;G = before costs, N = after costs. $0 trades count as $0.">Expectancy<span> (G/N)</span></span>
                         <span class="h6 mb-0">
                             <span class="{{ 'text-success' if expectancy_gross|default(0)|float > 0 else 'text-danger' }}">{{ money(expectancy_gross|default(0)|float) }}</span> /
                             <span class="{{ 'text-success' if expectancy_net|default(0)|float > 0 else 'text-danger' }}">{{ money(expectancy_net|default(0)|float) }}</span>
@@ -194,11 +235,11 @@
                     {% set be_win = avg_win|default(0)|float %}
                     {% set be_loss = (avg_loss|default(0)|float)|abs %}
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Break-even Win %</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Win % needed to break even at your Avg Win and Avg Loss:&#10;|Avg Loss| ÷ (Avg Win + |Avg Loss|).&#10;A Win % above this is profitable.">Break-even Win %</span>
                         <span class="h6 mb-0 text-primary">{{ "%.1f%%"|format(be_loss / (be_win + be_loss) * 100) if (be_win + be_loss) > 0 else "N/A" }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Avg PnL / Day</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Net P&amp;L ÷ days with at least one closed trade (by exit date).&#10;Days with no closed trades don't count.">Avg PnL / Day</span>
                         <span class="h6 mb-0 {{ 'text-success' if avg_pnl_per_day|float > 0 else 'text-danger' }} fw-bold">
                             {{ money(avg_pnl_per_day|default(0)|float) }}
                         </span>
@@ -212,7 +253,7 @@
                         <span class="h6 mb-0 text-primary">{{ "{:,.0f}".format(total_trades_value|default(0)|float) }}</span>
                     </li>
                     <li data-share-hide class="list-group-item d-flex justify-content-between align-items-center">
-                        <span class="text-muted small fw-bold">Options Quantity</span>
+                        <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Total contracts across closed option trades (puts and calls).">Options Quantity</span>
                         <span class="h6 mb-0 text-primary">{{ "{:,.0f}".format(options_quantity|default(0)) }}</span>
                     </li>
                     <p></p>
