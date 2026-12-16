@@ -2399,6 +2399,7 @@ def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', st
     # =========================================================
     chart_dates = []
     chart_values = []
+    monthly_totals = {}   # 'YYYY-MM' -> PnL for the Monthly PnL bars
     running_balance = 0.0
 
     for t in chronological_trades:
@@ -2411,6 +2412,26 @@ def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', st
         
         chart_dates.append(date_str)
         chart_values.append(round(running_balance, 2))
+
+        # Monthly PnL bars (Overview): same trades and same PnL as the curve,
+        # so the bars always add up to the curve's last value.
+        month_key = date_str[:7]
+        monthly_totals[month_key] = monthly_totals.get(month_key, 0.0) + pnl
+
+    # Fill in months with no trades as $0 so the bars show real gaps.
+    monthly_labels, monthly_values = [], []
+    if monthly_totals:
+        first, last = min(monthly_totals), max(monthly_totals)
+        y, m = int(first[:4]), int(first[5:7])
+        while True:
+            key = f"{y:04d}-{m:02d}"
+            if key > last:
+                break
+            monthly_labels.append(key)
+            monthly_values.append(round(monthly_totals.get(key, 0.0), 2))
+            m += 1
+            if m > 12:
+                m, y = 1, y + 1
 
     # Serialize native lists directly to pure JSON strings
     import json
@@ -2455,6 +2476,8 @@ def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', st
         # 🟢 Pass the live data streams down to the templates
         'chart_dates_json': chart_dates_json,
         'chart_values_json': chart_values_json,
+        'monthly_pnl_labels_json': json.dumps(monthly_labels),
+        'monthly_pnl_values_json': json.dumps(monthly_values),
 
         'chart_url': get_chart_url(selected_filename, time_stamp),
         'cache_buster': time_stamp
