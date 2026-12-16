@@ -4691,6 +4691,7 @@ def reports_daily():
     return render_template(
         'reports/daily.html',
         time_stamp=time_stamp,
+        **get_summary_card_stats(closed_trades, filters),
         trade_stats_list=trade_stats_list,
         daily_labels_json=json.dumps(daily_labels),
         daily_values_json=json.dumps(daily_values),
@@ -4972,6 +4973,7 @@ def reports_weekly():
     return render_template(
         'reports/weekly.html',
         time_stamp=time_stamp,
+        **get_summary_card_stats(closed_trades, filters),
         trade_stats_list=trade_stats_list,
         weekly_labels_json=json.dumps(weekly_labels),
         weekly_values_json=json.dumps(weekly_values),
@@ -5423,6 +5425,7 @@ def reports_monthly():
     return render_template(
         'reports/monthly.html',
         time_stamp=time_stamp,
+        **get_summary_card_stats(closed_trades, filters),
         chart_url=chart_url,
         trade_stats_list=trade_stats_list,
         monthly_labels_json=json.dumps(monthly_labels),
@@ -5532,6 +5535,21 @@ def get_recap_day_stats(closed_trades):
         'best_day_date': best_day_date,
         'best_day_pnl': best_day_pnl,
     }
+
+
+def get_summary_card_stats(closed_trades, filters):
+    """Everything _summary_cards.html needs (Gross PnL, Costs, Net PnL,
+    Avg PnL / Day, Green Days), for the report pages that show those cards."""
+    closed = get_valid_closed_trades(closed_trades)
+    stats = get_detailed_performance_stats(
+        closed,
+        start_date_str=filters.get('start_date'),
+        end_date_str=filters.get('end_date')
+    )
+    cards = {k: stats.get(k, 0.0) for k in
+             ('total_gross_pnl', 'total_costs', 'total_net_pnl', 'avg_pnl_per_day')}
+    cards.update(get_recap_day_stats(closed))
+    return cards
 
 
 def get_recap_filter_context(underlying_f, strategy_f):

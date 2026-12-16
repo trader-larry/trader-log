@@ -84,7 +84,11 @@
 
 
 
-<div id="stats-grid-cards" class="row g-3 mb-4">
+{# Pages that want the cards inside a framed box (Overview, Monthly / Annual Recap)
+   set stats_grid_boxed = true. The box adds no extra space under the cards,
+   so it matches the Top 5 / Bottom 5 breakdown box below it. #}
+{% if stats_grid_boxed %}<div class="custom-card-container mb-4">{% endif %}
+<div id="stats-grid-cards" class="row g-3 {{ '' if stats_grid_boxed else 'mb-4' }}">
     {# Win Stats #}
     <div class="col-12 col-md-6 col-lg-3">
         <div class="card h-100 shadow-sm border-success">
@@ -262,6 +266,7 @@
         </div>
     </div>
 </div>
+{% if stats_grid_boxed %}</div>{% endif %}
 
 {# Share view toggle. Pages that place it elsewhere set share_toolbar_external = true. #}
 {% if not share_toolbar_external %}
