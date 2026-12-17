@@ -2277,29 +2277,40 @@ def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', st
 
     pnl_std_dev = statistics.stdev(pnl_list) if len(pnl_list) > 1 else 0.0
 
-    # 1. Sharpe Ratio (daily, annualized)
-    # Group net PnL by exit day, then: mean(daily PnL) / stdev(daily PnL) * sqrt(252).
-    # Only days with closed trades count. No risk-free rate (needs account size).
-    # Needs at least 2 trading days; otherwise 0.
+    # 1. Sharpe and Sortino Ratios (daily, annualized)
+    # Group net PnL by exit day. Every weekday from the first to the last
+    # exit day counts, so days with no closed trade count as $0 (as brokers
+    # do). Counting only days with a trade would overstate both ratios.
+    #   Sharpe  = mean(daily PnL) / stdev(daily PnL) * sqrt(252)
+    #   Sortino = mean(daily PnL) / downside deviation * sqrt(252), where
+    #   downside deviation = sqrt(sum(min(day, 0)^2) / number of days).
+    # Dollar based, no risk-free rate (the app doesn't know account size).
+    # Needs at least 2 days; otherwise 0 (shown as N/A).
     avg_trade_pnl = (total_net_pnl_value / total_closed_trades) if total_closed_trades > 0 else 0.0
     daily_pnl_totals = {}
     for t in closed_trades:
         d = t.exit_date.date() if hasattr(t.exit_date, 'date') else t.exit_date
+        if d is None:
+            continue
         daily_pnl_totals[d] = daily_pnl_totals.get(d, 0.0) + (t.net_pnl or 0)
+    if daily_pnl_totals:
+        first_day, last_day = min(daily_pnl_totals), max(daily_pnl_totals)
+        span = (last_day - first_day).days
+        for i in range(span + 1):
+            d = first_day + datetime.timedelta(days=i)
+            if d.weekday() < 5 and d not in daily_pnl_totals:
+                daily_pnl_totals[d] = 0.0
     daily_pnls = list(daily_pnl_totals.values())
-    daily_std = statistics.stdev(daily_pnls) if len(daily_pnls) > 1 else 0.0
-    sharpe_ratio = (statistics.mean(daily_pnls) / daily_std) * math.sqrt(252) if daily_std > 0 else 0.0
-
-    # 2. Sortino Ratio
-    # Better for traders with large outlier wins (Downside Volatility ONLY)
-    downside_pnls = [pnl for pnl in pnl_list if pnl < 0]
-    if downside_pnls:
-        # Use Root Mean Square of negative returns for Downside Deviation
-        downside_deviation = math.sqrt(sum(pnl**2 for pnl in downside_pnls) / len(downside_pnls))
-        sortino_ratio = (avg_trade_pnl / downside_deviation) if downside_deviation > 0 else 0.0
-    else:
-        # If no losses, Sortino is technically infinite; we set it to a high cap or Sharpe
-        sortino_ratio = (avg_trade_pnl / pnl_std_dev) if avg_trade_pnl > 0 and pnl_std_dev > 0 else 0.0
+    sharpe_ratio = 0.0
+    sortino_ratio = 0.0
+    if len(daily_pnls) > 1:
+        daily_mean = statistics.mean(daily_pnls)
+        daily_std = statistics.stdev(daily_pnls)
+        if daily_std > 0:
+            sharpe_ratio = (daily_mean / daily_std) * math.sqrt(252)
+        downside_deviation = math.sqrt(sum(min(p, 0.0) ** 2 for p in daily_pnls) / len(daily_pnls))
+        if downside_deviation > 0:
+            sortino_ratio = (daily_mean / downside_deviation) * math.sqrt(252)
 
     sqn = ((total_net_pnl_value / total_closed_trades) / pnl_std_dev) * math.sqrt(total_closed_trades) if pnl_std_dev > 0 else 0.0
 
