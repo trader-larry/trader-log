@@ -678,6 +678,20 @@ def process_trades(filepath, account_id, user_id, filename, batch_id):
     df['Setup_Action'] = df['Action'].apply(clean_action)
     trades_added_count = 0
 
+    # Newer Fidelity files list the option side of a call assignment as its
+    # own "ASSIGNED" row, next to the "YOU SOLD ASSIGNED CALLS" share sale.
+    # When that row is in the file, it already closes the call, so the
+    # interceptor below must not add a second closing leg.
+    def _is_option_assigned_row(action):
+        a = str(action or '').upper()
+        return ('ASSIGNED' in a or 'ASSIGNMENT' in a) and 'SOLD ASSIGNED' not in a \
+            and 'BOUGHT ASSIGNED' not in a
+    assigned_option_rows = {
+        (str(r['Underlying']).upper(), str(r['Run Date']))
+        for _, r in df.iterrows()
+        if _is_option_assigned_row(r.get('Action'))
+    }
+
     # --- STEP 3: DB SAVE ---
     for index, row in df.iterrows():
         entry_date_py = pd.to_datetime(row['Run Date']).to_pydatetime()
@@ -704,7 +718,8 @@ def process_trades(filepath, account_id, user_id, filename, batch_id):
             final_strategy = 'TBD'
 
         # --- 🟢 SURGICAL CALL ASSIGNMENT INTERCEPTOR ---
-        if 'SOLD ASSIGNED CALLS' in raw_action:
+        if 'SOLD ASSIGNED CALLS' in raw_action and \
+                (str(row['Underlying']).upper(), str(row['Run Date'])) not in assigned_option_rows:
             opt_qty = qty / 100 if qty >= 100 else qty
             
             # 1. Look for the 'Open' version of this contract already in your DB
