@@ -7683,10 +7683,33 @@ def update_execution(trade_id):
         new_price = round(float(request.form.get('new_price', tx.price or 0)), 2)
         new_qty = float(request.form.get('new_qty', tx.quantity or 0))
         
+        # Optional new date/time (e.g. move a broker's Monday expiration or
+        # assignment back to the Friday it really happened).
+        new_date = None
+        raw_date = (request.form.get('new_date') or '').strip()
+        if raw_date:
+            for fmt in ('%Y-%m-%dT%H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d'):
+                try:
+                    new_date = datetime.datetime.strptime(raw_date, fmt)
+                    break
+                except ValueError:
+                    continue
+            if new_date is None:
+                raise ValueError(f"'{raw_date}' isn't a valid date.")
+        old_minute = tx.entry_date.replace(second=0, microsecond=0) if tx.entry_date else None
+        date_changed = new_date is not None and new_date != old_minute
+
         # 2. Update the individual execution
         tx.price = new_price
         tx.quantity = new_qty
         tx.num_transactions = new_qty # Keep volume tracking in sync
+        if date_changed:
+            # A standalone row that's already closed (e.g. a dividend) uses
+            # the same date for entry and exit.
+            if tx.exit_date is not None and tx.exit_date == tx.entry_date \
+                    and not str(tx.merged_children_ids or '').startswith('PARENT:'):
+                tx.exit_date = new_date
+            tx.entry_date = new_date
         
         multiplier = 100 if tx.security_type == 'Option' else 1
         comm_fees = (tx.commission or 0) + (tx.fees or 0)
@@ -7719,8 +7742,25 @@ def update_execution(trade_id):
             vol_b = sum(abs(s.quantity) for s in siblings if "SLD" in (s.action or "").upper())
             parent_trade.quantity = round(max(vol_a, vol_b), 3)
 
+            # Keep the parent's dates in step with its executions: it opens on
+            # the first one and, once closed, closes on the last one. Reports
+            # count a closed trade's P&L on its exit date.
+            if date_changed:
+                dated = [s.entry_date for s in siblings if s.entry_date]
+                if dated:
+                    parent_trade.entry_date = min(dated)
+                    old_exit = parent_trade.exit_date
+                    if old_exit is not None:
+                        parent_trade.exit_date = max(dated)
+                        for sib in siblings:
+                            if sib.exit_date is not None and sib.exit_date == old_exit:
+                                sib.exit_date = parent_trade.exit_date
+
         db.session.commit()
-        flash(f"Updated {tx.underlying}: {new_qty} units @ ${new_price:,.2f}", "success")
+        msg = f"Updated {tx.underlying}: {new_qty} units @ ${new_price:,.2f}"
+        if date_changed:
+            msg += f", dated {new_date.strftime('%Y-%m-%d %H:%M')}"
+        flash(msg, "success")
         
     except Exception as e:
         db.session.rollback()

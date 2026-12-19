@@ -167,7 +167,12 @@
                         <tbody>
                             {% for tx in transactions %}
                             <tr>
-                                <td>{{ tx.entry_date.strftime('%Y-%m-%d %H:%M') if tx.entry_date else 'N/A' }}</td>
+                                <td>
+                                    <input type="datetime-local" name="new_date" form="form-{{ tx.id }}"
+                                        class="form-control form-control-sm" style="min-width: 190px;"
+                                        title="Change the date if the broker recorded it on a different day (e.g. a Friday expiration shown as Monday). Click Save to keep it."
+                                        value="{{ tx.entry_date.strftime('%Y-%m-%dT%H:%M') if tx.entry_date else '' }}">
+                                </td>
                                 <td>
                                     <span class="badge 
                                         {% if 'BOT' in (tx.action|upper) %}
