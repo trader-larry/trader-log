@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
+<style>
+/* The Hold shading is light yellow in both themes, so its text stays dark in both */
+td.table-warning .form-check-label { color: #212529 !important; }
+</style>
 <div class="container mt-4">
     <div class="row justify-content-center">
         <div class="col-md-11 col-lg-11 mx-auto">
@@ -18,7 +22,7 @@
                             <th>Symbol</th>
                             <th class="text-center">Qty</th> 
                             <th class="text-center">Total Cost</th>
-                            <th class="text-center">Current Yield (%)</th>
+                            <th class="text-center" title="Annual Div ($) ÷ latest share price">Fwd Yield (est)</th>
                             <th class="text-center">Annual Div ($)</th>
                             <th class="text-center">Freq</th> 
                             <th class="text-center">Start Mo</th> 
@@ -57,7 +61,13 @@
                                 {% endif %}
                             </td>                            
                             <td class="text-center">${{ "{:,.2f}".format(item.total_cost) }}</td>                          
-                            <td class="text-center fw-bold text-dark">{{ "{:,.2f}".format(item.manual_yield) }}%</td>
+                            <td class="text-center fw-bold">
+                                {% if item.fwd_yield is not none %}
+                                    <span title="${{ '{:,.4f}'.format(item.div_amt) }} a year ÷ ${{ '{:,.2f}'.format(item.price) }} share price">{{ "{:,.2f}".format(item.fwd_yield) }}%</span>
+                                {% else %}
+                                    <span class="text-muted" title="No share price available right now">N/A</span>
+                                {% endif %}
+                            </td>
 
                             <td class="text-center">
                                 <div class="input-group input-group-sm mx-auto" style="width: 110px;">
@@ -107,7 +117,7 @@
                 </table>
             </div>
             <p class="small text-muted mt-2 ps-1">
-                <i class="fas fa-info-circle me-1"></i> Updates here are applied to the Dividend Performance report.
+                <i class="fas fa-info-circle me-1"></i> Updates here are applied to the Dividend Performance report. Fwd Yield (est) = Annual Div ($) ÷ latest share price.
             </p>
         </div>
     </div>
