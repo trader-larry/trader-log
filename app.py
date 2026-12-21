@@ -7077,6 +7077,27 @@ def delete_trade_tag(trade_id, tag_to_delete):
         
     return redirect(url_for('trade_detail', trade_id=trade_id))
 
+def latest_share_prices(symbols):
+    """Latest share price per symbol from Yahoo. Symbols without a price are left out."""
+    if not symbols:
+        return {}
+    try:
+        closes = yf.download(symbols, period="5d", interval="1d", progress=False)['Close']
+    except Exception:
+        return {}
+
+    if isinstance(closes, pd.Series):
+        closes = closes.to_frame(symbols[0])
+
+    prices = {}
+    for sym in symbols:
+        if sym in closes:
+            # The newest row can be blank for some symbols, so use the last one with a price
+            known = closes[sym].dropna()
+            if not known.empty:
+                prices[sym] = float(known.iloc[-1])
+    return prices
+
 @app.route('/dividend-yield-tracker', methods=['GET'])
 @login_required
 def dividend_yield_tracker():
@@ -7091,17 +7112,7 @@ def dividend_yield_tracker():
     
     symbols = sorted(list(set(t.underlying for t in income_trades)))
 
-    prices = {}
-    if symbols:
-        try:
-            data = yf.download(symbols, period="1d", interval="1m", progress=False)
-            for sym in symbols:
-                if len(symbols) > 1:
-                    prices[sym] = data['Close'][sym].iloc[-1]
-                else:
-                    prices[sym] = data['Close'].iloc[-1]
-        except Exception:
-            prices = {sym: 0.0 for sym in symbols}
+    prices = latest_share_prices([sym for sym in symbols if sym != 'CASH'])
 
     for sym in symbols:
         trades_for_sym = [t for t in income_trades if t.underlying == sym]
@@ -7137,8 +7148,7 @@ def dividend_yield_tracker():
         calc_total_cost = sum(abs(float(t.quantity or 0)) * float(t.price or 0) for t in opening_legs)
         
         entry = saved_entries.get(sym)
-        curr_yield = entry.manual_yield if entry else 0.0
-        div_amt = entry.manual_dividend_amt if entry else 0.0
+        div_amt = (entry.manual_dividend_amt or 0.0) if entry else 0.0
         freq = entry.frequency if entry else 'Monthly'
         first_mo = entry.first_payment_month if entry else 1
         
@@ -7147,10 +7157,8 @@ def dividend_yield_tracker():
         
         last_updated = entry.last_updated.strftime("%Y-%m-%d") if entry and entry.last_updated else "N/A"
 
-        if curr_price > 0:
-            calc_current_yield = (div_amt / curr_price) * 100
-        else:
-            calc_current_yield = entry.manual_yield if entry else 0.0
+        # Annual Div ($) is already a full year's dividend, so Freq isn't part of this
+        fwd_yield = (div_amt / curr_price) * 100 if curr_price > 0 else None
 
         yoc = ((net_position * div_amt) / calc_total_cost * 100) if calc_total_cost > 0 else 0
 
@@ -7162,7 +7170,8 @@ def dividend_yield_tracker():
             'symbol': sym,
             'quantity': net_position,
             'total_cost': calc_total_cost,   
-            'manual_yield': calc_current_yield,
+            'price': curr_price,
+            'fwd_yield': fwd_yield,
             'div_amt': div_amt,
             'frequency': freq,
             'first_payment_month': first_mo,
