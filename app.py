@@ -4796,6 +4796,24 @@ def reports_daily_detail(trade_date):
         Trade.id.asc()
     )
 
+    # Load only the trades with a row opened or closed on this date, plus the rest
+    # of their legs. Loading every trade and picking the day out afterwards took
+    # 7+ seconds with 50K trades, and got slower as the journal grew.
+    try:
+        day_start = datetime.datetime.strptime(trade_date, '%Y-%m-%d')
+    except ValueError:
+        flash("That isn't a valid date.", "warning")
+        return redirect(url_for('reports_daily'))
+    day_end = day_start + datetime.timedelta(days=1)
+    families_on_date = db.select(family_id).filter(
+        Trade.user_id == current_user.id,
+        or_(
+            and_(Trade.exit_date >= day_start, Trade.exit_date < day_end),
+            and_(Trade.entry_date >= day_start, Trade.entry_date < day_end)
+        )
+    )
+    query = query.filter(family_id.in_(families_on_date))
+
     all_trades_raw = db.session.execute(query).scalars().all()
 
     # 3. Filter for this specific date
@@ -7244,6 +7262,13 @@ def reports_dividend():
     query, filters = apply_global_filters(query)
     all_div_trades = db.session.execute(query).scalars().all()
 
+    # The year-by-year table and the comparison chart always cover every year, so
+    # last year doesn't vanish each January when "This Year" (the default) moves on.
+    # The other filters (account, symbol, ...) still apply to them.
+    every_year_query, _ = apply_global_filters(
+        db.select(Trade).filter(Trade.option_type == 'DIV'), ignore_dates=True)
+    every_year_div_trades = db.session.execute(every_year_query).scalars().all()
+
     open_income_query = db.select(Trade).filter(
         Trade.status == 'Open',
         Trade.strategy == 'Income',
@@ -7343,9 +7368,9 @@ def reports_dividend():
               "July", "August", "September", "October", "November", "December"]
     grid = {m: {"Month_Num": i + 1} for i, m in enumerate(months)}
 
-    # 1. Build the base grid from actual database trades
-    if all_div_trades:
-        for t in all_div_trades:
+    # 1. Build the base grid from actual database trades (every year, not just the date filter)
+    if every_year_div_trades:
+        for t in every_year_div_trades:
             income = t.net_pnl or t.amount or t.price or 0
             trade_date = t.exit_date or t.entry_date
             if trade_date and trade_date.strftime('%B') in grid:
@@ -7409,7 +7434,7 @@ def reports_dividend():
         open_trades=open_trades,
         income_positions=income_table_list, # Filtered
         include_cash=include_cash,
-        has_data=len(all_div_trades) > 0,
+        has_data=len(every_year_div_trades) > 0,
         projected_values_json=json.dumps(projected_values),
         **filters 
     )
