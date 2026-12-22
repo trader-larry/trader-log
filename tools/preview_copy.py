@@ -14,7 +14,9 @@ Finds your real data folder the same way the installed app does
   running straight on a folder on this PC (a -wal file is there) does it use
   SQLite's backup feature, read-only, so changes still in the -wal are included;
 * copies your .env settings, minus the backup and update-check lines, so the
-  preview can never write backups into your Google Drive folder.
+  preview can never write backups into your Google Drive folder;
+* copies dividend_history.json (past dividend totals), if you have one, so the
+  Dividend report shows the same years as the real app.
 
 Uploaded CSVs, backups and secret_key.txt are not copied.
 Each run replaces the previous copy, so the preview always shows today's data.
@@ -26,6 +28,7 @@ import sqlite3
 import sys
 
 DB_NAME = "trading_journal.db"
+DIVIDEND_HISTORY = "dividend_history.json"
 # .env lines that must not carry over into the preview copy
 DROP_SETTINGS = ("BACKUP", "BACKUP_DIR", "BACKUP_KEEP", "UPDATE_CHECK",
                  "UPDATE_CHECK_TOKEN", "TRADING_JOURNAL_DATA", "TRADING_JOURNAL_PORT")
@@ -118,6 +121,16 @@ def copy_settings(src_env, dst_env):
         f.write("\n".join(kept) + "\n")
 
 
+def copy_dividend_history(src, dest):
+    """Copy the file if there is one; otherwise clear the previous preview's copy."""
+    source = os.path.join(src, DIVIDEND_HISTORY)
+    target = os.path.join(dest, DIVIDEND_HISTORY)
+    if os.path.exists(source):
+        shutil.copyfile(source, target)
+    elif os.path.exists(target):
+        os.remove(target)
+
+
 def main():
     if len(sys.argv) != 2:
         print(__doc__)
@@ -147,6 +160,10 @@ def main():
         return 1
 
     copy_settings(os.path.join(src, ".env"), os.path.join(dest, ".env"))
+    try:
+        copy_dividend_history(src, dest)
+    except OSError as exc:
+        print(f"Note: could not copy {DIVIDEND_HISTORY} ({exc}). Past dividend totals won't show.")
     print(f"Copy ready in {dest}")
     return 0
 
