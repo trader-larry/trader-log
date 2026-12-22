@@ -2,6 +2,7 @@
 
    Share view hides everything on the page marked data-share-hide (average and
    biggest win/loss, trade counts, symbol count) so a screenshot is safe to post.
+   On the Overview and recap pages the whole stats grid is hidden.
    The choice is remembered in the browser.
 
    _stats_grid.html includes this right under the stats grid. A page that wants
@@ -32,7 +33,7 @@
     {% endif %}
     {% if share_show_toggle is not defined or share_show_toggle %}
     <button type="button" id="share-view-toggle" class="btn btn-sm btn-outline-secondary"
-            aria-pressed="false" title="Hide rows that reveal trade sizes, trade counts and symbol count">
+            aria-pressed="false" title="Hide details that reveal trade sizes, trade counts and symbol count">
         Share view: Off
     </button>
     {% endif %}
