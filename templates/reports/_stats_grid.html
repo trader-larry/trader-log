@@ -105,8 +105,10 @@
 
 {# Pages that want the cards inside a framed box (Overview, Monthly / Annual Recap)
    set stats_grid_boxed = true. The box adds no extra space under the cards,
-   so it matches the Top 5 / Bottom 5 breakdown box below it. #}
-{% if stats_grid_boxed %}<div class="custom-card-container mb-4">{% endif %}
+   so it matches the Top 5 / Bottom 5 breakdown box below it.
+   Pages that set stats_grid_share_hide = true (the same three) hide the whole
+   grid in Share view; elsewhere only the rows marked data-share-hide are hidden. #}
+{% if stats_grid_boxed %}<div {{ 'data-share-hide ' if stats_grid_share_hide }}class="custom-card-container mb-4">{% endif %}
 <div id="stats-grid-cards" class="row g-3 {{ '' if stats_grid_boxed else 'mb-4' }}">
     {# Win Stats #}
     <div class="col-12 col-md-6 col-lg-3">
@@ -152,7 +154,7 @@
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Losing trades ÷ closed trades.&#10;A trade that closed at exactly $0 counts as neither a win nor a loss.">Loss %</span>
-                        <span class="h6 mb-0 text-danger">{{ loss_percentage | default("0.0%") }}</span>
+                        <span class="h6 mb-0 text-danger">{{ loss_percentage | default("0.00%") }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted small fw-bold"># of Losses</span>
@@ -199,11 +201,12 @@
                         {% set sharpe_val = sharpe_ratio|default(0)|float %}
                         <span class="h6 mb-0 {{ 'text-danger' if sharpe_val < 0 else 'text-primary' }} fw-bold">{{ "%.2f"|format(sharpe_val) if sharpe_val != 0 else "N/A" }}</span>
                     </li>
+                    {# Sortino Ratio: hidden for now. Remove this comment wrapper to show it again.
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Daily, annualized, like Sharpe, but only losing days count as risk:&#10;(average daily Net P&amp;L ÷ downside deviation) × √252.&#10;Downside deviation = √(sum of squared losing-day P&amp;L ÷ all days). N/A with fewer than 2 days or no losing days.">Sortino Ratio</span>
                         {% set sortino_val = sortino_ratio|default(0)|float %}
                         <span class="h6 mb-0 {{ 'text-danger' if sortino_val < 0 else 'text-primary' }} fw-bold">{{ "%.2f"|format(sortino_val) if sortino_val != 0 else "N/A" }}</span>
-                    </li>
+                    </li> #}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
                         <span class="text-muted small fw-bold stat-tip" tabindex="0" data-tip="Biggest drop in running Net P&amp;L from a high point to a later low, adding trades one by one in exit-date order.">Max Drawdown</span>
                         {% set dd_val = max_drawdown_val|default(0)|float %}

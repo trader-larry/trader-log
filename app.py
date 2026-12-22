@@ -2214,17 +2214,17 @@ def apply_global_filters(query, ignore_dates=False, is_dividend_detail=False):
     return query, filters
 
 def pct_label(part, whole):
-    """Percent with one decimal that never overstates: it reads 100.0% only when
-    part == whole and 0.0% only when part == 0 (edge values are cut, not rounded)."""
+    """Percent with two decimals that never overstates: it reads 100.00% only when
+    part == whole and 0.00% only when part == 0 (edge values are cut, not rounded)."""
     if not whole:
-        return "0.0%"
+        return "0.00%"
     pct = part / whole * 100
-    shown = round(pct, 1)
+    shown = round(pct, 2)
     if part < whole and shown >= 100:
-        shown = math.floor(pct * 10) / 10
+        shown = math.floor(pct * 100) / 100
     if part > 0 and shown <= 0:
-        shown = 0.1
-    return f"{shown:.1f}%"
+        shown = 0.01
+    return f"{shown:.2f}%"
 
 
 def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', start_date_str=None, end_date_str=None):
@@ -2239,8 +2239,8 @@ def get_detailed_performance_stats(all_trades, chart_metric='Return Gross $', st
                 'total_net_pnl': 0.0,
                 'total_gross_pnl': 0.0,
                 'total_costs': 0.0,
-                'win_percentage': "0.0%",
-                'loss_percentage': "0.0%",
+                'win_percentage': "0.00%",
+                'loss_percentage': "0.00%",
                 'profit_factor': "0.00",
                 'avg_win': 0.0,
                 'avg_loss': 0.0,
@@ -4611,7 +4611,7 @@ def reports_symbol_detail():
     else:
         stats = {
             'has_data': False, 'total_net_pnl': 0.0, 'total_gross_pnl': 0.0,
-            'total_costs': 0.0, 'total_trades_value': 0, 'win_percentage': "0.0%",
+            'total_costs': 0.0, 'total_trades_value': 0, 'win_percentage': "0.00%",
             'profit_factor': "0.00", 'avg_win': 0.0, 'pnl_std_dev': 0.0,
             'avg_loss': 0.0, 'biggest_win': 0.0, 'biggest_loss': 0.0,
             'gross_profit': 0.0, 'gross_loss': 0.0, 'sharpe_ratio': 0.0,
