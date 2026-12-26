@@ -156,11 +156,8 @@
             };
         }
 
-        // 1. Extract raw monthly data & compute monthly average
+        // 1. Extract raw monthly data
         const chartData = {{ monthly_values_json | safe }};
-        const totalPnL = chartData ? chartData.reduce((sum, value) => sum + value, 0) : 0;
-        const monthlyAvg = chartData && chartData.length > 0 ? totalPnL / chartData.length : 0;
-        const formattedAvg = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(monthlyAvg);
 
         const initialPalette = getThemePalette(checkIsDark());
 
@@ -181,12 +178,6 @@
                 maintainAspectRatio: false,
                 plugins: {
                     legend: { display: false },
-                    title: {
-                        display: true,
-                        text: `Monthly PnL Performance Chart (Avg: ${formattedAvg})`,
-                        color: initialPalette.textColor,
-                        font: { size: 16, weight: 'bold' }
-                    },
                     tooltip: {
                         backgroundColor: initialPalette.tooltipBg,
                         titleColor: initialPalette.tooltipText,
@@ -219,7 +210,6 @@
             const palette = getThemePalette(isDark);
 
             // Update title & tooltip colors
-            monthlyBarChart.options.plugins.title.color = palette.textColor;
             monthlyBarChart.options.plugins.tooltip.backgroundColor = palette.tooltipBg;
             monthlyBarChart.options.plugins.tooltip.titleColor = palette.tooltipText;
             monthlyBarChart.options.plugins.tooltip.bodyColor = palette.tooltipText;

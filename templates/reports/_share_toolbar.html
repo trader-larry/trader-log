@@ -115,6 +115,11 @@
                 var el = doc.getElementById(target.id);
                 if (!el) return;
                 el.style.padding = '16px';
+                // Widen by the same amount, or the page shrinks to fit and the
+                // fixed-size charts stick out past the edge of their boxes.
+                el.style.boxSizing = 'border-box';
+                el.style.width = (target.offsetWidth + 32) + 'px';
+                el.style.maxWidth = 'none';
                 // Leave hover helpers (stat tooltips' dotted underline) out of the picture.
                 doc.body.classList.add('capturing');
                 el.querySelectorAll('*').forEach(function (box) {
