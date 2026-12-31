@@ -353,14 +353,16 @@
         {# A page turns on the Download image / PDF buttons with one line at its top,
            outside any block:  {% set download_name = "daily-report" %}
            Everything the page shows (not the menu or filter bar) goes into the file;
-           mark anything to leave out with data-html2canvas-ignore="true". #}
+           mark anything to leave out with data-html2canvas-ignore="true".
+           To add the Share view button too, mark what it should hide with data-share-hide
+           and set its hover text:  {% set share_toggle_title = "Hide the table" %} #}
         {% if download_name is defined %}<div id="page-capture">{% endif %}
         {% block content %}{% endblock %}
         {% if download_name is defined %}
         </div>{# /page-capture #}
         {% set share_capture_id = "page-capture" %}
         {% set share_file_name = download_name ~ ("-" ~ start_date ~ "-to-" ~ end_date if start_date and end_date else "") %}
-        {% set share_show_toggle = false %}
+        {% set share_show_toggle = share_toggle_title is defined %}
         <div class="mt-4">
         {% include "reports/_share_toolbar.html" %}
         </div>
