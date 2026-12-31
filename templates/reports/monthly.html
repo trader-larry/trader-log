@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set download_name = "monthly-report" %}{# Download image / PDF buttons, see base.html #}
+{% set share_toggle_title = "Hide the monthly table, leaving the summary cards and chart" %}{# Share view button #}
 
 {% block title %}Monthly Report - Trade Journal{% endblock %}
 
@@ -30,6 +31,8 @@
     </div>
 
     {% if trade_stats_list %}
+    {# The heading and table are hidden in Share view (data-share-hide). #}
+    <div data-share-hide>
     <hr>
         <h3 class="text-center mb-3">Monthly Performance Statistics</h3>
     <div class="custom-card-container">
@@ -92,6 +95,7 @@
             </table>
         </div>
     </div>
+    </div>{# /data-share-hide #}
 
     {# Add Historical Monthly Data button and form: turned off 2026-12-06 (not used).
     <div class="text-end mb-3" data-html2canvas-ignore="true">
