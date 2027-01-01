@@ -163,7 +163,7 @@
             <div class="row mx-auto w-100">
                 <!-- Chart 1: Existing Actual vs Projected Trend -->
                 <div class="col-lg-6 mb-5 text-center">
-                    <h2 class="text-center mb-3">Current Year Income Trend</h2>
+                    <h2 class="text-center mb-3">{{ trend_title }}</h2>
                     <div class="custom-card-container mx-auto" style="width: 100%;">
                         <div class="card-body p-3" style="position: relative; height: 400px; width: 100%;">
                             <canvas id="dividendTrendCanvas"></canvas>
@@ -288,12 +288,14 @@
                             backgroundColor: (ctx) => ctx.raw >= 0 ? '#198754' : '#dc3545',
                             borderRadius: 4
                         },
+                        {% if show_projected %}
                         {
                             label: 'Projected Income',
                             data: {{ projected_values_json | safe }},
                             backgroundColor: '#a3cfbb',
                             borderRadius: 4
                         }
+                        {% endif %}
                     ]
                 },
                 options: {
@@ -306,7 +308,7 @@
                         },
                         title: {
                             display: true,
-                            text: 'Monthly Dividend Income (Actual vs Projected)',
+                            text: 'Monthly Dividend Income{{ " (Actual vs Projected)" if show_projected }}',
                             color: initialPalette.textColor,
                             font: { size: 16, weight: 'bold' }
                         },
