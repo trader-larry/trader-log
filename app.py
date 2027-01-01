@@ -7422,6 +7422,21 @@ def reports_dividend():
         if i < current_month_idx: projected_values[i] = 0
         elif i == current_month_idx: projected_values[i] = max(0, projected_values[i] - chart_values[i])
 
+    # Projections are for the rest of the current calendar year, so only show them
+    # when the date filter includes this year (no dates = All Years).
+    this_year = datetime.datetime.now().year
+    # Filter dates are 'YYYY-MM-DD' strings, or '' for All Years.
+    has_range = bool(filters['start_date'] and filters['end_date'])
+    first_year = int(filters['start_date'][:4]) if has_range else None
+    last_year = int(filters['end_date'][:4]) if has_range else None
+    show_projected = not has_range or first_year <= this_year <= last_year
+    if not has_range:
+        trend_title = "All Years Income Trend"
+    elif first_year == last_year:
+        trend_title = f"{first_year} Income Trend"
+    else:
+        trend_title = f"{first_year}-{last_year} Income Trend"
+
     # Final Sort for Table (Using display_positions)
     income_table_list = sorted(list(display_positions.values()), key=lambda x: x['total_cost'], reverse=True)
 
@@ -7436,6 +7451,7 @@ def reports_dividend():
         include_cash=include_cash,
         has_data=len(every_year_div_trades) > 0,
         projected_values_json=json.dumps(projected_values),
+        show_projected=show_projected, trend_title=trend_title,
         **filters 
     )
 
