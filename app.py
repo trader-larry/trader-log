@@ -7430,8 +7430,8 @@ def reports_dividend():
     first_year = int(filters['start_date'][:4]) if has_range else None
     last_year = int(filters['end_date'][:4]) if has_range else None
     show_projected = not has_range or first_year <= this_year <= last_year
-    if show_projected:
-        trend_title = "Current Year Income Trend"
+    if not has_range:
+        trend_title = "All Years Income Trend"
     elif first_year == last_year:
         trend_title = f"{first_year} Income Trend"
     else:
